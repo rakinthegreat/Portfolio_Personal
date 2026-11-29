@@ -117,6 +117,7 @@ export function buildDesk(M: Materials, aniso: number) {
   // disc is scorched dark and the R stands out in the bare wood
   {
     const LOGO_AT = [0.3, 0.26] as const; // x, z: right under the mug, like a coaster burned in (knock it off to see)
+    const LOGO_D = 0.078; // the mug's foot is 7.6 cm across: just a hairline of it shows round the base
     const wood = M.desk.map!;
     const canvas = wood.image as HTMLCanvasElement;
     const img = new Image();
@@ -149,7 +150,7 @@ export function buildDesk(M: Materials, aniso: number) {
       // so the canvas is set up in metres around the spot, stretched to match
       const x = LOGO_AT[0];
       const z = LOGO_AT[1];
-      const size = 0.1;
+      const size = LOGO_D;
       const g = canvas.getContext('2d')!;
       g.save();
       g.translate(((x + 1) / 2) * canvas.width, (z + 0.5) * canvas.height);
@@ -168,7 +169,7 @@ export function buildDesk(M: Materials, aniso: number) {
     img.src = '/logo.svg';
     // kept out of the watercolour, like the lettering on the screens: a disc on the text layer only (never drawn,
     // it just marks the spot in the mask). Its edge is the logo's burnt ring, so the change of style doesn't show
-    const keep = new THREE.Mesh(new THREE.CircleGeometry(0.05, 64), new THREE.MeshBasicMaterial());
+    const keep = new THREE.Mesh(new THREE.CircleGeometry(LOGO_D / 2, 64), new THREE.MeshBasicMaterial());
     keep.rotation.x = -Math.PI / 2;
     keep.position.set(LOGO_AT[0], 0.0003, LOGO_AT[1]);
     keep.layers.set(TEXT_LAYER);
