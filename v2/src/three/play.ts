@@ -65,7 +65,7 @@ type Lie = { long: THREE.Vector3; thick: number } | { up: THREE.Vector3 };
 interface Body { k: Knockable; vel: THREE.Vector3; fallen: boolean; carried?: boolean; resting: boolean; lie?: Lie; onSurf?: boolean; tilt?: number; broken?: boolean; tip?: { axis: THREE.Vector3; a: number; v: number }; spilled?: boolean; soaked?: boolean }
 interface Puddle { mesh: THREE.Mesh; t: number; delay: number; size: number; x: number; y: number; z: number; drip?: Drip }
 interface Drip { x: number; z: number; nx: number; nz: number; t: number; run: THREE.Mesh; floor: THREE.Mesh | null; drops: { m: THREE.Mesh; vy: number }[]; next: number }
-interface Leap { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; apex: number; then: 'play' | 'sleep' }
+interface Leap { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; apex: number; then: 'play' | 'sleep' | 'basket' }
 
 /** Mugs and the pot tip over on their own; the mouse just slides; everything else gets a resting pose. */
 function lieOf(k: Knockable): Lie | undefined {
@@ -164,6 +164,9 @@ export class Play {
   /** After playing: walking himself back across the desk to the basket (then a short hop in), not a huge leap. */
   private homing: { t: number; best: number; stuck: number } | null = null;
   private landing = new THREE.Vector3(-0.78, 0, 0.36);
+  /** In his basket while playing (jumped back in): he sits there until a jump or a push takes him back out. */
+  private inBasket = false;
+  private basketTold = false;
   private mode: 'free' | 'plank' = 'free';
   private turnWay = 0; // turning round on the spot: which way (+1 / −1), kept until he's round; 0 when not
   private walking = false; // walk cycle on, by how far he actually moved (not how hard he's pushing)
@@ -315,7 +318,15 @@ export class Play {
     this.caps.forEach((c) => (c.mesh.visible = false));
     this.onNear(null);
     this.onToggle(false);
-    // back to the basket for a nap: he walks over to the desk's corner by it, then hops in
+    // back to the basket for a nap: he walks over to the desk's corner by it, then hops in (already in it: he just
+    // curls up)
+    if (this.inBasket) {
+      this.inBasket = false;
+      this.cat.root.position.copy(this.basketSpot);
+      this.cat.root.rotation.y = 1.1;
+      this.cat.setState('sleep');
+      return;
+    }
     this.homing = { t: 0, best: Infinity, stuck: 0 };
   }
   /** Walking home: done (hop into the basket) once he's at the corner, or if he's stuck or it's taking too long. */
@@ -338,6 +349,27 @@ export class Play {
     const dist = Math.hypot(to.x - from.x, to.z - from.z);
     this.leap = { from, to, t: -delay, dur: 0.45 + dist * 0.5, apex: Math.max(from.y, to.y) + 0.16, then };
     this.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+  }
+
+  /** On the desk, within a leap of the basket, and facing it (roughly). */
+  private facingBasket(pos: THREE.Vector3) {
+    if (pos.y < -0.08 || pos.y > 0.08) return false; // the desk top, not a shelf or the floor
+    const dx = this.basketSpot.x - pos.x;
+    const dz = this.basketSpot.z - pos.z;
+    const d = Math.hypot(dx, dz);
+    return d < 0.75 && (Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / d > 0.35;
+  }
+  /** Sitting in the basket mid-game: a jump, or a push in any direction, leaps him back onto the desk. */
+  private updateInBasket() {
+    const k = this.keys;
+    const push =
+      ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some((key) => k.has(key)) || this.stick.length() > 0.5;
+    if (this.jumpQueued || push) {
+      this.inBasket = false;
+      this.startLeap(this.cat.root.position.clone(), this.landing.clone(), 'play', 0);
+    }
+    this.jumpQueued = false;
+    this.vel.set(0, 0, 0);
   }
 
   /** Scripted basket ↔ desk jumps. Returns true while one is running. */
@@ -370,6 +402,17 @@ export class Play {
       if (L.then === 'sleep') {
         c.root.rotation.y = 1.1;
         c.setState('sleep');
+      } else if (L.then === 'basket') {
+        // home, but still playing: he sits in it, turned back towards the desk
+        this.inBasket = true;
+        this.yaw = Math.atan2(this.landing.x - this.basketSpot.x, this.landing.z - this.basketSpot.z);
+        c.root.rotation.y = this.yaw;
+        this.grounded = true;
+        this.vy = 0;
+        this.vel.set(0, 0, 0);
+        c.landed();
+        c.setState('idle');
+        this.think(['Home.', 'My spot.', 'Comfy.'][Math.floor(Math.random() * 3)]);
       } else {
         this.grounded = true;
         this.vy = 0;
@@ -550,6 +593,7 @@ export class Play {
 
     if (!leaping && this.active && this.pick) this.updatePick(dt);
     else if (!leaping && this.active && this.act) this.updateAct(dt);
+    else if (!leaping && this.active && this.inBasket) this.updateInBasket();
     else if (!leaping && (this.active || this.homing)) {
       const k = this.keys;
       let ix = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0) + this.stick.x;
@@ -655,6 +699,18 @@ export class Play {
       } else if (!this.blocked(pos.x, nz, this.yaw, pos.y)) pos.z = nz;
       else this.vel.z = 0;
 
+      // near the basket and facing it: tell him once that he can hop in; a jump then leaps him straight in (aim
+      // assist: the same leap he takes home after playing, so it can't miss)
+      const toBasket = this.active && this.grounded && !hissing && !this.backoff && this.facingBasket(pos);
+      if (toBasket && !this.basketTold) {
+        this.basketTold = true;
+        this.toast(matchMedia('(hover: none)').matches ? 'JUMP: back into the basket.' : 'Space: back into the basket.');
+      }
+      if (this.jumpQueued && toBasket) {
+        this.jumpQueued = false;
+        this.vel.set(0, 0, 0);
+        this.startLeap(pos.clone(), this.basketSpot.clone(), 'basket', 0);
+      }
       // jump + gravity, with head bonks and proper landings
       if (this.jumpQueued && this.grounded && !hissing && !this.backoff) {
         // a jump that would land off the desk is refused (with a hiss); anything else is fine, even to the very edge
