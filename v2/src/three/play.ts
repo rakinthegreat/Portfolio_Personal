@@ -364,16 +364,22 @@ export class Play {
     return d < 0.75 && (Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / d > 0.35;
   }
   /** Sitting in the basket mid-game: a jump, or a push in any direction, leaps him back onto the desk. Left alone
-   *  for a few seconds, he curls up and falls asleep, and that's the end of playing (as if you'd stopped). */
+   *  for 6 s he curls up asleep; 2 s of that and it's the end of playing (as if you'd stopped). */
   private updateInBasket(dt: number) {
     const k = this.keys;
     const push =
       ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some((key) => k.has(key)) || this.stick.length() > 0.5;
+    const asleep = this.cat.state === 'sleep';
     if (this.jumpQueued || push) {
+      // up and out (woken: a moment to stretch first)
       this.inBasket = false;
-      this.startLeap(this.cat.root.position.clone(), this.landing.clone(), 'play', 0);
-    } else if ((this.basketT += dt) > 6) {
-      this.exit(); // in the basket: he curls up and sleeps right there
+      this.startLeap(this.cat.root.position.clone(), this.landing.clone(), 'play', asleep ? 0.5 : 0);
+    } else if ((this.basketT += dt) > 8) {
+      this.exit(); // asleep a couple of seconds: that's the end of playing
+    } else if (this.basketT > 6 && !asleep) {
+      // he curls up for his nap, still in play for a moment: a jump or a push now still wakes him
+      this.cat.root.rotation.y = 1.1;
+      this.cat.setState('sleep');
     }
     this.jumpQueued = false;
     this.vel.set(0, 0, 0);
