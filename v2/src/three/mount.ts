@@ -1530,7 +1530,15 @@ export async function mount(tour: HTMLElement) {
     if (hintEl.classList.contains('on')) {
       // sit just above whichever caption is showing (they share the bottom-left corner)
       const cap = captions.querySelector<HTMLElement>('.tour-caption.on');
-      hintEl.style.bottom = cap && getComputedStyle(cap).opacity !== '0' ? `${sticky.clientHeight - cap.offsetTop + 10}px` : '';
+      const shown = cap && getComputedStyle(cap).opacity !== '0';
+      if (shown && cap.offsetTop < sticky.clientHeight / 2) {
+        // the caption is up top (phones, playing): the hint goes just under it
+        hintEl.style.top = `${cap.offsetTop + cap.offsetHeight + 10}px`;
+        hintEl.style.bottom = 'auto';
+      } else {
+        hintEl.style.top = '';
+        hintEl.style.bottom = shown ? `${sticky.clientHeight - cap.offsetTop + 10}px` : '';
+      }
     }
     play.placeThought(camera, sticky.clientWidth, sticky.clientHeight);
     (desk.lampBeam.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
