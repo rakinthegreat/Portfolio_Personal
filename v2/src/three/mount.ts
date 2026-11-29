@@ -1661,7 +1661,7 @@ export async function mount(tour: HTMLElement) {
       signRect.t = Math.min(signRect.t, y);
       signRect.b = Math.max(signRect.b, y);
     }
-    const k = (signRect.r - signRect.l) / (signEl.offsetWidth || 1);
+    const k = ((signRect.r - signRect.l) / (signEl.offsetWidth || 1)) * 1.15; // a touch bigger than the spot
     signEl.style.transform = `translate(${signRect.l}px, ${signRect.t}px) scale(${k})`;
   }
 
