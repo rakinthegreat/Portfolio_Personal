@@ -1705,7 +1705,7 @@ export async function mount(tour: HTMLElement) {
     b.type = 'button';
     b.className = 'wall-printer';
     b.setAttribute('aria-label', 'Print my résumé');
-    b.innerHTML = `<span class="wp-body"><b>RÉSUMÉ</b><small>tap to print</small><span class="wp-slot"></span></span><span class="wp-paper"><span class="wp-sheet"></span></span>`;
+    b.innerHTML = `<span class="wp-body"><span class="wp-slot"></span></span><span class="wp-paper"><span class="wp-sheet"></span></span>`;
     let busy = false;
     b.addEventListener('click', () => {
       if (busy) return;
