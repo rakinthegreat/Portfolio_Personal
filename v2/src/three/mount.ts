@@ -890,7 +890,9 @@ export async function mount(tour: HTMLElement) {
       return;
     }
     if (hit === 'proyash-cat') return squeezePlush();
-    // a social book: straight to the profile
+    // a social book: from elsewhere on the tour the first click brings the books up close (their stop); once
+    // you're there (or playing, next to them), a book goes straight to its profile
+    if (hit.startsWith('social:') && !play.active && socialsAt >= 0 && Math.round(progress) !== socialsAt) return jumpToStop(socialsAt);
     if (hit.startsWith('social:')) {
       let o: THREE.Object3D | null = lastHit?.object ?? null;
       while (o && !o.userData.url) o = o.parent;
