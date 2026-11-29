@@ -146,19 +146,26 @@ export function initStandard() {
   const lag = std.querySelector<HTMLElement>('[data-cur-lag]')!;
   const target = { x: -100, y: -100 };
   const dot = { x: -100, y: -100 };
+  const follow = (e: PointerEvent) => {
+    target.x = e.clientX;
+    target.y = e.clientY;
+    cur.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  };
   if (fine) {
     std.classList.add('own-cursor');
-    addEventListener('pointermove', (e) => {
-      target.x = e.clientX;
-      target.y = e.clientY;
-      cur.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-    }, { passive: true });
+    addEventListener('pointermove', follow, { passive: true });
+  } else {
+    // touch screens, like the original: the dots follow your finger (and rest where you last touched)
+    std.classList.add('touch-cursor');
+    addEventListener('pointerdown', follow, { passive: true });
+    addEventListener('pointermove', follow, { passive: true });
   }
 
   const t0 = performance.now();
   const frame = (now: number) => {
     requestAnimationFrame(frame);
-    if (fine) {
+    {
+      // the lagging dot eases after the pointer (or the finger, on touch screens)
       const dx = (target.x - dot.x) * 0.12;
       const dy = (target.y - dot.y) * 0.12;
       if (Math.abs(dx) + Math.abs(dy) > 0.1) {

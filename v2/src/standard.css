@@ -620,7 +620,7 @@ a.s-switch { text-decoration: none; opacity: 0.6; }
 .s-cursor { display: none; }
 .std.own-cursor, .std.own-cursor * { cursor: none !important; }
 .std.own-cursor :is(a, button, .s-social, .s-mail) { cursor: pointer !important; }
-.std.own-cursor .s-cursor { display: block; }
+.std.own-cursor .s-cursor, .std.touch-cursor .s-cursor { display: block; }
 .s-cursor i { position: fixed; left: 0; top: 0; z-index: 1000; border-radius: 50%; pointer-events: none; }
 .s-cursor [data-cur-lag] { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--ink); }
 .s-cursor [data-cur] { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: color-mix(in srgb, var(--ink) 50%, transparent); }
