@@ -8,8 +8,8 @@ html:not(.js) .gate, html:not(.js) .desk { display: none; }
 
 /* both views have their own progress line (and the standard view its side nav): no browser scrollbar (the page,
    or on touch the desk's own box, still scrolls) */
-html[data-view], html[data-view] .desk { scrollbar-width: none; }
-html[data-view]::-webkit-scrollbar, html[data-view] .desk::-webkit-scrollbar { display: none; }
+html[data-view], html[data-view] .desk, html[data-view] .std { scrollbar-width: none; }
+html[data-view]::-webkit-scrollbar, html[data-view] .desk::-webkit-scrollbar, html[data-view] .std::-webkit-scrollbar { display: none; }
 
 /* ── the entry screen: both real views, live, torn corner to corner ─────
    While html.gating: the 3D desk runs in the top-left, the standard page in the bottom-right.
@@ -295,6 +295,10 @@ html.gating.pick-standard { --s: -20% !important; transition-duration: 0.6s; }
 /* touch screens: the desk scrolls inside its own full-screen box and the page itself never scrolls, so the
    browser's address bar stays put (sliding in and out, it resized the 3D view mid-scroll) */
 @media (hover: none) {
+  /* the standard page too: its own full-screen scroll box (1px taller than the screen, as below), so the address bar
+     stays pinned there as well */
+  html[data-view='standard'], html[data-view='standard'] body { height: 100%; overflow: hidden; }
+  html[data-view='standard'] .std { position: fixed; inset: 0 0 -1px; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
   html[data-view='desk'], html[data-view='desk'] body { height: 100%; overflow: hidden; }
   /* 1px taller than the screen on purpose: a scroller that exactly fills the viewport is promoted by Chrome on
      Android to the page's "implicit root scroller", which hides the address bar again as it scrolls */

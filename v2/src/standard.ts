@@ -64,6 +64,11 @@ export function initStandard() {
   tick();
   setInterval(tick, 1000);
 
+  // touch screens: the page scrolls inside its own full-screen box, not the window (so the browser's address bar
+  // stays put, as on the desk; see standard.css), so how far down we are is read from whichever it is
+  const boxed = () => matchMedia('(hover: none)').matches;
+  const pageY = () => (boxed() ? std.scrollTop : scrollY);
+
   // ── scroll-driven bits: progress line, hero parallax, active section for the nav ──
   const bar = std.querySelector<HTMLElement>('[data-progress]')!;
   const copy = std.querySelector<HTMLElement>('[data-parallax]')!;
@@ -74,9 +79,10 @@ export function initStandard() {
   const labels = [...side.querySelectorAll('a[data-i] span')].map((s) => s.textContent!);
   let active = -1;
   const onScroll = () => {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
-    if (scrollY < innerHeight * 1.2) copy.style.transform = `translateY(${-scrollY * 0.35}px)`;
+    const y = pageY();
+    const max = (boxed() ? std.scrollHeight : document.documentElement.scrollHeight) - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+    if (y < innerHeight * 1.2) copy.style.transform = `translateY(${-y * 0.35}px)`;
     let a = 0;
     secs.forEach((s, i) => {
       if (s.getBoundingClientRect().top < innerHeight * 0.55) a = i;
@@ -92,6 +98,7 @@ export function initStandard() {
     }
   };
   addEventListener('scroll', onScroll, { passive: true });
+  std.addEventListener('scroll', onScroll, { passive: true }); // touch screens: the page scrolls in its own box
   addEventListener('resize', onScroll);
   onScroll();
 
@@ -160,7 +167,7 @@ export function initStandard() {
         lag.style.transform = `translate(${dot.x}px, ${dot.y}px)`;
       }
     }
-    if (scrollY > innerHeight) return; // the rings are off screen
+    if (pageY() > innerHeight) return; // the rings are off screen
     const t = ((now - t0) / 6000) % 1;
     dotEls.forEach((el, i) => {
       const [, , , phase, ax, ay] = DOTS[i];

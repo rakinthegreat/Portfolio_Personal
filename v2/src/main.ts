@@ -90,7 +90,10 @@ function enter(view: View) {
   }
   const anchor = view === 'standard' && location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
   if (anchor) anchor.scrollIntoView({ behavior: 'instant' });
-  else scrollTo({ top: 0, behavior: 'instant' });
+  else {
+    scrollTo({ top: 0, behavior: 'instant' });
+    document.querySelector<HTMLElement>('[data-std]')?.scrollTo({ top: 0, behavior: 'instant' }); // (touch: its own box)
+  }
   if (view === 'desk') {
     root.dataset.theme = 'dark'; // the desk is always at night (not saved: the standard page keeps its own theme)
     mountDesk();
