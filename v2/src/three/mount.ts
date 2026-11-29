@@ -1682,6 +1682,32 @@ export async function mount(tour: HTMLElement) {
     sticky.append(el);
     return el;
   })();
+  /** Phones' opening shot, on the wall left of the pinboard: a little wall-mounted résumé printer (HTML, pinned
+   *  like the sign). A tap feeds a page out of it, then opens the résumé. Shown and hidden with the sign */
+  const PRINT_FEED = 1.4; // s
+  const printerEl = (() => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wall-printer';
+    b.setAttribute('aria-label', 'Print my résumé');
+    b.innerHTML = `<span class="wp-body"><i class="wp-led"></i><b>RÉSUMÉ</b><small>tap to print</small><span class="wp-slot"></span></span><span class="wp-paper"><i></i><i></i><i></i><i></i></span>`;
+    let busy = false;
+    b.addEventListener('click', () => {
+      if (busy) return;
+      busy = true;
+      b.classList.remove('printing');
+      void b.offsetWidth; // restart the feed
+      b.classList.add('printing');
+      sfx.print(PRINT_FEED);
+      setTimeout(() => {
+        busy = false;
+        openResume();
+      }, PRINT_FEED * 1000 + 250);
+    });
+    sticky.append(b);
+    return b;
+  })();
+  const printerBox = new THREE.Box3(new THREE.Vector3(-0.92, 0.62, -0.55), new THREE.Vector3(-0.47, 1.12, -0.55));
   const signBox = new THREE.Box3();
   const signCorner = new THREE.Vector3();
   const signRect = { l: 0, t: 0, r: 0, b: 0 };
@@ -1702,6 +1728,8 @@ export async function mount(tour: HTMLElement) {
       real.visible = !swap;
       for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
       signEl.classList.toggle('on', swap);
+      printerEl.classList.toggle('on', swap);
+      if (!swap) printerEl.classList.remove('printing');
       if (swap) {
         layoutSign();
         copy.updateMatrixWorld(true);
@@ -1725,6 +1753,15 @@ export async function mount(tour: HTMLElement) {
     }
     const k = ((signRect.r - signRect.l) / (signEl.offsetWidth || 1)) * 1.15; // a touch bigger than the spot
     signEl.style.transform = `translate(${signRect.l}px, ${signRect.t}px) scale(${k})`;
+    // the printer: centred in its patch of wall, scaled to fit it
+    const a = printerBox.min.clone().project(camera);
+    const c = printerBox.max.clone().project(camera);
+    const pl = (Math.min(a.x, c.x) * 0.5 + 0.5) * W;
+    const pr = (Math.max(a.x, c.x) * 0.5 + 0.5) * W;
+    const pt = (-Math.max(a.y, c.y) * 0.5 + 0.5) * H;
+    const pb = (-Math.min(a.y, c.y) * 0.5 + 0.5) * H;
+    const pk = Math.min((pr - pl) / 100, (pb - pt) / 172);
+    printerEl.style.transform = `translate(${(pl + pr) / 2 - 50 * pk}px, ${pt}px) scale(${pk})`;
   }
 
   /** Shut the desk down completely (the visitor picked the standard page): stop drawing, free the GPU. */
