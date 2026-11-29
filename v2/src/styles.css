@@ -541,7 +541,9 @@ html[data-view='desk'] .cvd-bar .cvd-icon { color: #f4e6cc; }
   max-width: 220px; padding: 10px 16px; border-radius: 26px;
   background: #fffaf0; color: #2b1d12; font: 400 18px/1.2 'Patrick Hand', var(--sans);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25), inset 0 -3px 0 rgba(120, 90, 60, 0.12);
-  opacity: 0; pointer-events: none; transition: opacity 0.25s; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  /* short thoughts stay on one line; longer ones wrap inside the cloud instead of running out of it */
+  width: max-content; text-align: center; text-wrap: balance;
 }
 .cat-thought::before, .cat-thought::after { content: ''; position: absolute; border-radius: 50%; background: #fffaf0; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); }
 .cat-thought::before { left: 22%; bottom: -13px; width: 14px; height: 14px; }
