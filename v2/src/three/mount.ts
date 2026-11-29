@@ -972,10 +972,9 @@ export async function mount(tour: HTMLElement) {
       actions[hit]?.();
       return;
     }
-    // the clock (or the plaque in its place) has no stop of its own: one click goes straight to its close-up, with
-    // the tour moved to the laptop's stop underneath, so Esc comes back to the desk beside it
+    // the clock (or the plaque in its place) has no stop of its own: one click goes straight to its close-up from
+    // wherever you are, and Back / Esc bring you back to that same spot
     if ((hit === 'clock' || hit === 'plaque') && !play.active) {
-      if (i >= 0 && i !== Math.round(progress)) jumpToStop(i);
       actions[hit]?.();
       return;
     }
