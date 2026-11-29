@@ -1603,20 +1603,66 @@ export async function mount(tour: HTMLElement) {
     quad.dispose();
   }
 
-  /** Phones' opening shot: the name on the wall is off the left edge of the narrow frame, so a smaller copy stands in,
-   *  up above the pinboard's left end. Anywhere else (scrolled on, playing, a close-up, the entry screen) the real
-   *  one is back: its planks and tiles, and the letter blocks still in place (any he's knocked off stay where they
-   *  fell) */
+  /** Phones' opening shot: the name on the wall is off the left edge of the narrow frame, so it stands in up above
+   *  the pinboard's left end, as HTML (wooden tiles, drawn by the browser at the screen's own resolution: crisp, and
+   *  clear of the watercolour), pinned each frame to where the smaller 3D copy of the sign sits (the copy itself is
+   *  never drawn). Anywhere else (scrolled on, playing, a close-up, the entry screen) the real sign is back: its
+   *  planks and tiles, and the letter blocks still in place (any he's knocked off stay where they fell) */
   let signSwapped = false;
+  const signEl = (() => {
+    const el = document.createElement('div');
+    el.className = 'wall-sign';
+    el.setAttribute('aria-hidden', 'true');
+    const tiles = (t: string) => [...t].map((ch) => (ch === ' ' ? '<i class="ws-gap"></i>' : `<b>${ch}</b>`)).join('');
+    const [first, ...rest] = content.person.name.toUpperCase().split(' ');
+    const role = (content.person.resume?.title ?? 'Software Engineer').replace(/[[\]]/g, '').trim().toUpperCase();
+    el.innerHTML = `<p class="ws-row">${tiles(first)}</p><p class="ws-row ws-surname">${tiles(rest.join(' '))}</p><p class="ws-role">${tiles(role)}</p>`;
+    sticky.append(el);
+    return el;
+  })();
+  const signBox = new THREE.Box3();
+  const signCorner = new THREE.Vector3();
+  const signRect = { l: 0, t: 0, r: 0, b: 0 };
+  /** Lay the staircase out once (the surname starts where the first name ends; the role centred under the two) */
+  const layoutSign = () => {
+    const [r1, r2, r3] = [...signEl.children] as HTMLElement[];
+    r2.style.marginLeft = `${r1.offsetWidth}px`;
+    const w = r1.offsetWidth + r2.offsetWidth;
+    signEl.style.width = `${w}px`;
+    r3.style.width = `${w}px`;
+  };
   function placeNameSign() {
     const { real, copy, blocks } = desk.nameSign;
     if (!real || !copy) return;
     const swap = camera.aspect < 0.8 && !play.active && !play.busy && !focused && !peek && !gating() && progress < 0.5;
-    if (swap === signSwapped) return;
-    signSwapped = swap;
-    copy.visible = swap;
-    real.visible = !swap;
-    for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
+    if (swap !== signSwapped) {
+      signSwapped = swap;
+      real.visible = !swap;
+      for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
+      signEl.classList.toggle('on', swap);
+      if (swap) {
+        layoutSign();
+        copy.updateMatrixWorld(true);
+        signBox.setFromObject(copy);
+      }
+    }
+    if (!swap) return;
+    // where the copy would be on screen: its box's corners, projected
+    signRect.l = signRect.t = Infinity;
+    signRect.r = signRect.b = -Infinity;
+    const W = sticky.clientWidth;
+    const H = sticky.clientHeight;
+    for (let i = 0; i < 8; i++) {
+      signCorner.set(i & 1 ? signBox.max.x : signBox.min.x, i & 2 ? signBox.max.y : signBox.min.y, i & 4 ? signBox.max.z : signBox.min.z).project(camera);
+      const x = (signCorner.x * 0.5 + 0.5) * W;
+      const y = (-signCorner.y * 0.5 + 0.5) * H;
+      signRect.l = Math.min(signRect.l, x);
+      signRect.r = Math.max(signRect.r, x);
+      signRect.t = Math.min(signRect.t, y);
+      signRect.b = Math.max(signRect.b, y);
+    }
+    const k = (signRect.r - signRect.l) / (signEl.offsetWidth || 1);
+    signEl.style.transform = `translate(${signRect.l}px, ${signRect.t}px) scale(${k})`;
   }
 
   /** Shut the desk down completely (the visitor picked the standard page): stop drawing, free the GPU. */
