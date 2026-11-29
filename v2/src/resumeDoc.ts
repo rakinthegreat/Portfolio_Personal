@@ -276,6 +276,7 @@ function build() {
   const d = document.createElement('dialog');
   d.className = 'cvd';
   d.setAttribute('aria-label', 'Résumé preview');
+  d.tabIndex = -1; // so it can take focus itself on opening (see openResume)
   d.innerHTML = `
     <div class="cvd-bar"><p class="cvd-label">PREVIEW</p>
       <button type="button" class="cvd-icon" data-pdf title="Download PDF" aria-label="Download PDF">${ICON.pdf}</button>
@@ -331,7 +332,10 @@ function build() {
 /** Open the résumé popup; `then` starts a download straight away. */
 export function openResume(then?: 'pdf' | 'png') {
   dialog ??= build();
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+    dialog.focus(); // the dialog, not the ✕ (Chrome hands focus to its first button, ring and all)
+  }
   document.documentElement.classList.add('cvd-open');
   void (dialog as HTMLDialogElement & { render: () => Promise<void> }).render();
   if (then === 'pdf') void downloadPdf();
