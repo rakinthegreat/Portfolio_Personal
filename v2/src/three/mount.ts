@@ -1527,6 +1527,12 @@ export async function mount(tour: HTMLElement) {
     play.afterPose(dt); // whatever's in his mouth follows this frame's head pose
     if (play.active && !focused) setHint(play.interactable, 'key');
     else if (focused || hintKey.startsWith('key:')) setHint(null, 'key');
+    // phones, playing: the caption sits just under the score card, however tall that is (keycaps, a mission)
+    if (play.active && touchOnly) {
+      const stats = tour.querySelector<HTMLElement>('.play-stats');
+      const top = stats ? Math.round(stats.offsetTop + stats.offsetHeight + 10) : 120;
+      if (top !== capTop) tour.style.setProperty('--play-cap-top', `${(capTop = top)}px`);
+    }
     if (hintEl.classList.contains('on')) {
       // sit just above whichever caption is showing (they share the bottom-left corner)
       const cap = captions.querySelector<HTMLElement>('.tour-caption.on');
@@ -1679,6 +1685,7 @@ export async function mount(tour: HTMLElement) {
    *  never drawn). Anywhere else (scrolled on, playing, a close-up, the entry screen) the real sign is back: its
    *  planks and tiles, and the letter blocks still in place (any he's knocked off stay where they fell) */
   let signSwapped = false;
+  let capTop = 0; // where the caption sits under the score card while playing on a phone
   const signEl = (() => {
     const el = document.createElement('div');
     el.className = 'wall-sign';

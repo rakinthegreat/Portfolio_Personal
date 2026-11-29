@@ -237,6 +237,8 @@ a.tool { display: inline-flex; align-items: center; text-decoration: none; }
   .play-btn { bottom: auto; top: 70px; padding: 8px 12px; font-size: 10px; letter-spacing: 1.5px; } /* smaller on phones */
   .play-btn kbd { display: none; }
   .play-stats { top: 120px; }
+  /* phones, playing: the score up in the top-right corner, level with Stop playing */
+  .playing .play-stats { top: 16px; }
 }
 
 /* live preview dialog (2D project cards) */
@@ -639,7 +641,9 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
   .playing .play-jump { bottom: 34px; }
   .playing .play-exit { bottom: auto; top: 16px; right: auto; left: 16px; }
   /* up top, under Stop playing and the score: the play camera keeps him in the lower half, where it covered him */
-  .playing .tour-caption { bottom: auto; top: 168px; padding: 12px 14px; }
+  .playing .tour-caption { bottom: auto; top: var(--play-cap-top, 120px); padding: 12px 14px; }
+  /* messages pop up lower down, clear of the caption and its hint (and still above him) */
+  .playing .play-toast { top: 42%; }
   .playing .tour-caption p:not(.cap-num) { display: none; }
   .playing .tour-caption h2 { margin: 2px 0 8px; font-size: 18px; }
   .playing .interact-hint { bottom: 164px; }
