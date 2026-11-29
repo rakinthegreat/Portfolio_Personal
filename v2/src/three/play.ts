@@ -39,6 +39,8 @@ const TAIL_SAMPLES: [number, number, number, number, number][] = [
   [0.075, -0.03, 0.016, 0.06, 0.115],
 ];
 const FLOOR = -0.76;
+/** Phones' play camera aim (see the camera in update): how high above him, and how far ahead toward the wall */
+export const PLAY_TILT = { up: 0.2, ahead: 0.2 };
 const STORE = 'desk-progress-v2';
 
 interface Saved { keys: number[]; knocked: number }
@@ -875,7 +877,8 @@ export class Play {
     if (this.active || leaping) {
       const back = narrow ? 0.85 : 0.66;
       let desired = new THREE.Vector3(pos.x * 0.85, pos.y + (narrow ? 0.46 : 0.34), Math.min(pos.z + back, 1.4));
-      let look = new THREE.Vector3(pos.x, pos.y + 0.1, pos.z - 0.06);
+      // on a phone (tall, narrow frame), look higher and further ahead: less floor under him, more of where he can go
+      let look = narrow ? new THREE.Vector3(pos.x, pos.y + PLAY_TILT.up, pos.z - PLAY_TILT.ahead) : new THREE.Vector3(pos.x, pos.y + 0.1, pos.z - 0.06);
       const byBoard = this.mode === 'plank' && pos.x > -0.75 && pos.x < 0.6;
       if (byBoard) {
         // pull back and centre on the board, with him walking along the plank beneath it
