@@ -452,8 +452,6 @@ export async function mount(tour: HTMLElement) {
   const GATE_PR = 0.5;
   if (gating() && !location.search.includes('bench')) renderer.setPixelRatio(GATE_PR);
   const GATE_POS = new THREE.Vector3(-1.05, 0.08, 0.85);
-  const PORTRAIT_INTRO_POS = new THREE.Vector3(2.2, 0.62, 2.3);
-  const PORTRAIT_INTRO_LOOK = new THREE.Vector3(-0.24, -0.3, -0.25);
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
   const gateAim = new THREE.Vector2(0.22, 0.55);
   const aimP = new THREE.Vector3();
@@ -1399,17 +1397,7 @@ export async function mount(tour: HTMLElement) {
       const u = progress / (stops.length - 1);
       posCurve.getPoint(u, tmpP);
       lookCurve.getPoint(u, tmpL);
-      if (camera.aspect < 0.8) {
-        // portrait (phones): the head-on wide shot can't fit the name on the left wall and the printer on the right
-        // in a narrow frame. From the room's front-right corner, low, looking back across the desk, they line up
-        // one above the other instead, all in the top half (the intro text covers the bottom). Eased into the tour
-        // on the way to the first stop
-        const w = 1 - smooth(0, 1, progress);
-        if (w > 0) {
-          tmpP.lerp(PORTRAIT_INTRO_POS, w);
-          tmpL.lerp(PORTRAIT_INTRO_LOOK, w);
-        }
-      }
+      if (camera.aspect < 0.8) tmpP.z += 0.35 * (1 - smooth(0, 1, progress)); // portrait: step back on the wide shot
       if (flyT >= 0) {
         // flying to a clicked thing: eased in and out, lifted a little in the middle so it arcs over the desk
         flyT = Math.min(1, flyT + dt / FLY_SECS);
