@@ -111,12 +111,12 @@ export function buildDesk(M: Materials, aniso: number) {
   // ── desk ──────────────────────────────────────────────
   block(2.0, 0.04, 1.0, M.desk, 0, -0.04, 0, 0.004);
   for (const [x, z] of [[-0.96, -0.46], [0.96, -0.46], [-0.96, 0.46], [0.96, 0.46]]) block(0.05, 0.72, 0.05, M.desk, x, -0.76, z, 0.004, false);
-  // the site's logo, burned into the desk just in front of the coffee mug. Painted straight into
+  // the site's logo, burned into the desk under the coffee mug. Painted straight into
   // the desk's own wood texture, so it is the surface: no sheet on top to float. It darkens the wood (multiply), so
   // the grain carries through. The logo is a black disc under a white shape: the white is what's burned, so the
   // disc is scorched dark and the R stands out in the bare wood
   {
-    const LOGO_AT = [0.3, 0.39] as const; // x, z: in front of the mug (it stands at 0.3, 0.26), clear of the edge
+    const LOGO_AT = [0.3, 0.26] as const; // x, z: right under the mug, like a coaster burned in (knock it off to see)
     const wood = M.desk.map!;
     const canvas = wood.image as HTMLCanvasElement;
     const img = new Image();
