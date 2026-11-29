@@ -56,6 +56,9 @@ export function buildDesk(M: Materials, aniso: number) {
   const props: Prop[] = [];
   const boxes: Box[] = [];
   const knockables: Knockable[] = [];
+  /** The name on the wall: the real sign (planks + tiles, and its letter blocks with where each sits at home) and a
+   *  smaller display copy for phones' opening shot */
+  const nameSign: { real: THREE.Object3D | null; copy: THREE.Object3D | null; blocks: { mesh: THREE.Object3D; home: THREE.Vector3 }[] } = { real: null, copy: null, blocks: [] };
 
   const shadowed = <T extends THREE.Object3D>(o: T) => {
     o.traverse((c) => {
@@ -867,6 +870,7 @@ export function buildDesk(M: Materials, aniso: number) {
       return m;
     };
     const wall = new THREE.Group();
+    const signBlocks = nameSign.blocks;
     const gapOf = (size: number) => size * 0.12;
     const spaceOf = (size: number) => size * 0.7;
     const widthOf = (text: string, size: number) => [...text].reduce((w, ch) => w + (ch === ' ' ? spaceOf(size) : size + gapOf(size)), -gapOf(size));
@@ -902,6 +906,7 @@ export function buildDesk(M: Materials, aniso: number) {
         b.castShadow = b.receiveShadow = true;
         root.add(markText(b)); // the lettering stays crisp under the watercolour
         knockables.push({ mesh: b, radius: size / 2, name: 'letter' });
+        signBlocks.push({ mesh: b, home: b.position.clone() });
         x += size + gapOf(size);
         i++;
       }
@@ -935,6 +940,23 @@ export function buildDesk(M: Materials, aniso: number) {
     // big enough to read from the start of the tour; low enough to show under the plank above
     tiles(role, 0.034, (X0 + end2) / 2 - widthOf(role, 0.034) / 2, 0.66);
     root.add(wall);
+    // a display-only copy of the whole sign, smaller, for phones' opening shot: there the real one is off the left
+    // edge of the narrow frame, so this one stands in up on the wall above the pinboard's left end, in view. The
+    // real sign (planks, tiles, and the blocks still in place) hides while it shows (see mount.ts)
+    const copy = new THREE.Group();
+    const cx = (X0 + end2) / 2;
+    const cy = 0.8;
+    const inner = new THREE.Group();
+    inner.position.set(-cx, -cy, 0.55);
+    for (const o of wall.children) inner.add(o.clone());
+    for (const b of signBlocks) inner.add(b.mesh.clone());
+    copy.add(inner);
+    copy.scale.setScalar(0.62);
+    copy.position.set(-0.52, 1.32, -0.55);
+    copy.visible = false;
+    root.add(copy);
+    nameSign.real = wall;
+    nameSign.copy = copy;
   }
 
   // ── pinboard on the wall: About, Academics, Tech Stack, Experiences ──
@@ -1286,7 +1308,7 @@ export function buildDesk(M: Materials, aniso: number) {
   knock(new THREE.Mesh(rbox(0.05, 0.012, 0.02, 0.003), M.metal), 0.008, 0.28, 0, 0.0);
   knock(new THREE.Mesh(rbox(0.045, 0.016, 0.025, 0.005), new THREE.MeshStandardMaterial({ color: 0xf2a2b0, roughness: 0.8 })), 0.009, -0.7, 0.145, -0.25);
 
-  return { root, props, boxes, knockables, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };
+  return { root, props, boxes, knockables, nameSign, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };
 }
 
 function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) {

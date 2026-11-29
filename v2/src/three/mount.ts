@@ -1423,6 +1423,7 @@ export async function mount(tour: HTMLElement) {
     }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+    placeNameSign();
 
     // résumé sliding out of the printer in stepper-motor jerks, then settling in the tray
     if (printT >= 0 && printT <= PRINT_SECS + 0.5) {
@@ -1593,6 +1594,22 @@ export async function mount(tour: HTMLElement) {
       renderer.shadowMap.enabled = true;
     }
     quad.dispose();
+  }
+
+  /** Phones' opening shot: the name on the wall is off the left edge of the narrow frame, so a smaller copy stands in,
+   *  up above the pinboard's left end. Anywhere else (scrolled on, playing, a close-up, the entry screen) the real
+   *  one is back: its planks and tiles, and the letter blocks still in place (any he's knocked off stay where they
+   *  fell) */
+  let signSwapped = false;
+  function placeNameSign() {
+    const { real, copy, blocks } = desk.nameSign;
+    if (!real || !copy) return;
+    const swap = camera.aspect < 0.8 && !play.active && !play.busy && !focused && !peek && !gating() && progress < 0.5;
+    if (swap === signSwapped) return;
+    signSwapped = swap;
+    copy.visible = swap;
+    real.visible = !swap;
+    for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
   }
 
   /** Shut the desk down completely (the visitor picked the standard page): stop drawing, free the GPU. */
