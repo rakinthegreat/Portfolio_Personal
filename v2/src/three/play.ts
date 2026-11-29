@@ -571,16 +571,27 @@ export class Play {
       // up high (the planks on the wall, the shelves, the Pavilion): anything with something under it to come down
       // on (the desk, a shelf, a plank) is fine; out over nothing but the floor is refused, unless it's over his
       // basket, which he leaps into instead (see updateHighDrop)
-      if (this.support(nx, nz, yaw, y) > FLOOR + 0.05) return false;
+      // judged at his chest (just ahead of his middle), not any part of him: so he stops with his paws at the lip
+      // rather than walking on until only his back end is on the plank and the rest of him hangs in the air
+      const cx = nx + Math.sin(yaw) * FRONT * 0.5;
+      const cz = nz + Math.cos(yaw) * FRONT * 0.5;
+      if (this.surfaceUnder(cx, cz, y) > FLOOR + 0.05) return false;
       if (this.nearBasket(nx, nz, 0.25)) {
         this.dropToBasket = true;
         return true;
       }
-      return this.support(x, z, yaw, y) > FLOOR + 0.05; // (already out over the floor somehow: let him move)
+      return this.surfaceUnder(x, z, y) > FLOOR + 0.05; // (already out over the floor somehow: let him move)
     }
     const air = !this.grounded;
     const after = this.overhang(nx, nz, yaw, air);
     return after > 0 && after > this.overhang(x, z, yaw, air) + 1e-6;
+  }
+  /** The highest surface right under this point (no allowance for his width), at or below y. */
+  private surfaceUnder(x: number, z: number, y: number) {
+    let f = FLOOR;
+    for (const b of this.boxes)
+      if (!b.wall && b.maxY <= y + STEP && b.maxY > f && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) f = b.maxY;
+    return f;
   }
   private nearBasket(x: number, z: number, r: number) {
     return Math.hypot(x - this.basketSpot.x, z - this.basketSpot.z) < r;
