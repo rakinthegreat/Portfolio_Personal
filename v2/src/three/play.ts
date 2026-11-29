@@ -65,6 +65,7 @@ type Lie = { long: THREE.Vector3; thick: number } | { up: THREE.Vector3 };
 interface Body { k: Knockable; vel: THREE.Vector3; fallen: boolean; carried?: boolean; resting: boolean; lie?: Lie; onSurf?: boolean; tilt?: number; broken?: boolean; tip?: { axis: THREE.Vector3; a: number; v: number }; spilled?: boolean; soaked?: boolean }
 interface Puddle { mesh: THREE.Mesh; t: number; delay: number; size: number; x: number; y: number; z: number; drip?: Drip }
 interface Drip { x: number; z: number; nx: number; nz: number; t: number; run: THREE.Mesh; floor: THREE.Mesh | null; drops: { m: THREE.Mesh; vy: number }[]; next: number }
+type ClimbZone = 'pavilion' | 'shelf';
 interface Leap { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; apex: number; then: 'play' | 'sleep' | 'basket' }
 
 /** Mugs and the pot tip over on their own; the mouse just slides; everything else gets a resting pose. */
@@ -167,6 +168,9 @@ export class Play {
   /** In his basket while playing (jumped back in): he sits there until a jump or a push takes him back out. */
   private inBasket = false;
   private basketT = 0; // how long he's been sitting there untouched
+  /** Climbs that keep failing from the wrong spot get a hint (afterClimb). */
+  private climbFrom: { y: number; zone: ClimbZone | null } | null = null;
+  private climbFails = { pavilion: 0, shelf: 0, t: 0 };
   private basketTold = false;
   private mode: 'free' | 'plank' = 'free';
   private turnWay = 0; // turning round on the spot: which way (+1 / −1), kept until he's round; 0 when not
@@ -353,6 +357,38 @@ export class Play {
     const dist = Math.hypot(to.x - from.x, to.z - from.z);
     this.leap = { from, to, t: -delay, dur: 0.45 + dist * 0.5, apex: Math.max(from.y, to.y) + 0.16, then };
     this.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+  }
+
+  /** Where a jump started, if it's from one of the spots people try to climb from and can't (see afterClimb). */
+  private climbZone(pos: THREE.Vector3): ClimbZone | null {
+    // on top of the Pavilion: the plank and the wall shelf are out of reach from here (only from the shelf unit)
+    if (pos.x > -0.82 && pos.x < -0.42 && pos.z > -0.47 && pos.z < -0.17 && pos.y > 0.08 && pos.y < 0.3) return 'pavilion';
+    // on the desk in front of the shelf unit, facing into it: the lower shelf is one jump up from the printer, not
+    // from the desk
+    if (pos.y < 0.05 && pos.x > 0.42 && pos.x < 1.0 && pos.z > -0.15 && pos.z < 0.48 && Math.cos(this.yaw) < 0) return 'shelf';
+    return null;
+  }
+  /** A jump from one of those spots that came down no higher than it went up counts as a failed climb; three in a
+   *  row and he has a thought about it. Getting onto the printer clears the shelf count (that's the way up). */
+  private afterClimb(landedY: number) {
+    const from = this.climbFrom;
+    this.climbFrom = null;
+    const now = performance.now();
+    if (now - this.climbFails.t > 25000) this.climbFails = { pavilion: 0, shelf: 0, t: now };
+    if (this.onPrinter(landedY)) this.climbFails.shelf = 0;
+    if (!from?.zone) return;
+    if (landedY > from.y + 0.05) {
+      this.climbFails[from.zone] = 0; // made it up
+      return;
+    }
+    this.climbFails.t = now;
+    if (++this.climbFails[from.zone] < 3) return;
+    this.climbFails[from.zone] = 0;
+    this.think(from.zone === 'pavilion' ? 'Too high. Maybe from the other side?' : 'Hmm… the printer first?');
+  }
+  private onPrinter(y: number) {
+    const p = this.cat.root.position;
+    return y > 0.07 && y < 0.12 && p.x > 0.6 && p.x < 0.88 && p.z > 0.05 && p.z < 0.27;
   }
 
   /** On the desk, within a leap of the basket, and facing it (roughly). */
@@ -737,6 +773,7 @@ export class Play {
         } else {
           this.vy = JUMP_V;
           this.grounded = false;
+          this.climbFrom = { y: pos.y, zone: this.climbZone(pos) };
           sfx.jump();
           this.meow(0.06);
         }
@@ -759,6 +796,7 @@ export class Play {
             this.meow(0.25);
           }
           this.cat.landed();
+          this.afterClimb(floor);
         }
         ny = floor;
         this.vy = 0;
