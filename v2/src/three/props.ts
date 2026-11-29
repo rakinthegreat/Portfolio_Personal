@@ -111,28 +111,20 @@ export function buildDesk(M: Materials, aniso: number) {
   // ── desk ──────────────────────────────────────────────
   block(2.0, 0.04, 1.0, M.desk, 0, -0.04, 0, 0.004);
   for (const [x, z] of [[-0.96, -0.46], [0.96, -0.46], [-0.96, 0.46], [0.96, 0.46]]) block(0.05, 0.72, 0.05, M.desk, x, -0.76, z, 0.004, false);
-  // the site's logo, burned into the desk's front-left corner (where he lands from his basket). Not a sticker on
-  // top: it multiplies the wood under it, so the grain, the lamp light and the shadows all carry straight through
-  // and it reads as part of the surface. White leaves the desk as it is; the burnt brown darkens it. The logo is a
-  // black disc under a white shape: what's dark (the R) is what's burned, dark on light, like on screen
+  // the site's logo, burned into the desk's front-left corner (where he lands from his basket). Painted straight into
+  // the desk's own wood texture, so it is the surface: no sheet on top to float. It darkens the wood (multiply), so
+  // the grain carries through. The logo is a black disc under a white shape: what's dark (the R) is what's burned,
+  // dark on light like on screen, with a fine burnt ring where the disc ends
   {
-    const S = 512;
-    const color = document.createElement('canvas');
-    color.width = color.height = S;
-    const cg = color.getContext('2d')!;
-    cg.fillStyle = '#fff';
-    cg.fillRect(0, 0, S, S);
-    const map = new THREE.CanvasTexture(color);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = aniso;
+    const wood = M.desk.map!;
+    const canvas = wood.image as HTMLCanvasElement;
     const img = new Image();
     img.onload = () => {
-      const pad = S * 0.04;
-      const D = S - pad * 2;
+      const S = 512;
       const src = document.createElement('canvas');
       src.width = src.height = S;
       const sg = src.getContext('2d')!;
-      sg.drawImage(img, pad, pad, D, D);
+      sg.drawImage(img, 0, 0, S, S);
       const px = sg.getImageData(0, 0, S, S);
       const d = px.data;
       for (let i = 0; i < d.length; i += 4) {
@@ -141,13 +133,12 @@ export function buildDesk(M: Materials, aniso: number) {
         d[i + 3] = Math.round(dark * 255);
       }
       sg.putImageData(px, 0, 0);
-      sg.strokeStyle = '#000'; // a fine burnt ring where the disc ends
+      sg.strokeStyle = '#000';
       sg.lineWidth = S * 0.012;
       sg.beginPath();
-      sg.arc(S / 2, S / 2, D / 2 - sg.lineWidth / 2, 0, Math.PI * 2);
+      sg.arc(S / 2, S / 2, S / 2 - sg.lineWidth / 2, 0, Math.PI * 2);
       sg.stroke();
-      // the burn: a faint scorch spreading into the grain, then the mark itself
-      const tint = (c: string, a: number, blur: number) => {
+      const tinted = (c: string) => {
         const t = document.createElement('canvas');
         t.width = t.height = S;
         const tg = t.getContext('2d')!;
@@ -155,29 +146,29 @@ export function buildDesk(M: Materials, aniso: number) {
         tg.globalCompositeOperation = 'source-in';
         tg.fillStyle = c;
         tg.fillRect(0, 0, S, S);
-        cg.filter = blur ? `blur(${blur}px)` : 'none';
-        cg.globalAlpha = a;
-        cg.drawImage(t, 0, 0);
+        return t;
       };
-      // near-neutral greys: the wood under it is already warm (a brown would turn it red)
-      tint('#cfc6be', 0.6, 6);
-      tint('#4d4540', 1, 0.6);
-      cg.filter = 'none';
-      cg.globalAlpha = 1;
-      map.needsUpdate = true;
+      // where it goes: the desk top's texture runs 2 m across x (left to right) and 1 m along z (back at the top),
+      // so the canvas is set up in metres around the spot, stretched to match
+      const x = -0.86;
+      const z = 0.4;
+      const size = 0.1;
+      const g = canvas.getContext('2d')!;
+      g.save();
+      g.translate(((x + 1) / 2) * canvas.width, (z + 0.5) * canvas.height);
+      g.scale(canvas.width / 2, canvas.height);
+      g.rotate(-0.08); // set in by hand, not quite square to the edge
+      g.globalCompositeOperation = 'multiply';
+      g.filter = 'blur(5px)'; // a faint scorch spreading into the grain
+      g.globalAlpha = 0.5;
+      g.drawImage(tinted('#cfc6be'), -size / 2, -size / 2, size, size);
+      g.filter = 'none';
+      g.globalAlpha = 1;
+      g.drawImage(tinted('#4d4540'), -size / 2, -size / 2, size, size); // near-neutral: the wood is warm already
+      g.restore();
+      wood.needsUpdate = true;
     };
     img.src = '/logo.svg';
-    const size = 0.1;
-    const mark = new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size),
-      // unlit and multiplied onto what's already drawn: white x wood = the wood, brown x wood = burnt wood
-      new THREE.MeshBasicMaterial({ map, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    );
-    mark.rotation.x = -Math.PI / 2;
-    mark.rotation.z = 0.08; // set in by hand, not quite square to the edge
-    mark.position.set(-0.86, 0.0002, 0.4); // flush with the top (the offset only keeps it from flickering)
-    mark.renderOrder = 1; // after the desk, so there's wood to multiply
-    root.add(mark);
   }
 
   // ── the stool and the basket he sleeps in (like the photo) ──
