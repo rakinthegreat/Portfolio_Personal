@@ -568,7 +568,11 @@ export class Play {
   private offDesk(nx: number, nz: number, x: number, z: number, yaw: number) {
     const air = !this.grounded;
     const after = this.overhang(nx, nz, yaw, air);
-    return after > 0 && after > this.overhang(x, z, yaw, air) + 1e-6;
+    if (!(after > 0 && after > this.overhang(x, z, yaw, air) + 1e-6)) return false;
+    // past the desk's outline, but over something raised to stand on (the planks on the wall stick out past it), not
+    // just the floor: fine, walking or in the air
+    const y = this.cat.root.position.y;
+    return !(y > 0.1 && this.support(nx, nz, yaw, y) > 0.1);
   }
 
   /** At an edge: eyes on the drop, he reverse-walks a few steps toward the middle of the desk, then (only sometimes) hisses at it. */
@@ -767,7 +771,9 @@ export class Play {
         const air = (2 * JUMP_V) / G;
         const lx = pos.x + this.vel.x * air;
         const lz = pos.z + this.vel.z * air;
-        if (this.overhang(lx, lz, this.yaw, true) > R) {
+        // (unless there's something up there to land on: a plank on the wall reaching past the desk's outline)
+        const landing = this.support(lx, lz, this.yaw, pos.y + 0.34);
+        if (this.overhang(lx, lz, this.yaw, true) > R && !(pos.y > 0.1 && landing > pos.y - 0.02)) {
           this.vel.set(0, 0, 0);
           this.tryHiss();
         } else {

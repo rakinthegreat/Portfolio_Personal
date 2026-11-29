@@ -859,20 +859,29 @@ export function buildDesk(M: Materials, aniso: number) {
       return m;
     };
     const wall = new THREE.Group();
-    // a row of blocks on its own ledge, starting at x0; returns where the last block ends
-    const row = (text: string, size: number, x0: number, y: number, seed: number) => {
-      const gap = size * 0.12;
-      const space = size * 0.7;
-      const width = [...text].reduce((w, ch) => w + (ch === ' ' ? space : size + gap), -gap);
-      const ledge = new THREE.Mesh(rbox(width + size * 0.8, size * 0.22, size * 1.5, 0.003), M.shelf);
-      ledge.position.set(x0 + width / 2, y - size * 0.11, -0.55 + size * 0.75);
+    const gapOf = (size: number) => size * 0.12;
+    const spaceOf = (size: number) => size * 0.7;
+    const widthOf = (text: string, size: number) => [...text].reduce((w, ch) => w + (ch === ' ' ? spaceOf(size) : size + gapOf(size)), -gapOf(size));
+    /** A row of letter blocks on its own plank, from x0 (its top at y, sticking out `depth` from the wall); the
+     *  plank is solid (he can climb up them), the blocks sit where he'd walk and can be knocked off (knockables).
+     *  Returns where the last block ends. */
+    const row = (text: string, size: number, x0: number, y: number, depth: number, seed: number) => {
+      const width = widthOf(text, size);
+      const pad = size * 0.4;
+      const th = Math.max(0.012, size * 0.22);
+      const ledge = new THREE.Mesh(rbox(width + pad * 2, th, depth, 0.003), M.shelf);
+      const lz = -0.55 + depth / 2;
+      ledge.position.set(x0 + width / 2, y - th / 2, lz);
       ledge.castShadow = ledge.receiveShadow = true;
       wall.add(ledge);
+      collider(x0 + width / 2, lz, width + pad * 2, depth, y - th, y);
+      // the blocks stand on the front part of the plank, in his path
+      const bz = -0.55 + depth - size / 2 - 0.008;
       let x = x0;
       let i = 0;
       for (const ch of text) {
         if (ch === ' ') {
-          x += space;
+          x += spaceOf(size);
           continue;
         }
         const r = Math.sin(seed + i * 12.9898) * 43758.5453;
@@ -880,25 +889,29 @@ export function buildDesk(M: Materials, aniso: number) {
         // sides, top and bottom in the shelf's wood; the front shows the letter
         const mats = [M.shelf, M.shelf, M.shelf, M.shelf, face(ch), M.shelf];
         const b = new THREE.Mesh(rbox(size, size, size, size * 0.08), mats);
-        b.position.set(x + size / 2, y + size / 2, -0.55 + size * 0.75 + (j - 0.5) * size * 0.25);
+        b.position.set(x + size / 2, y + size / 2, bz + (j - 0.5) * size * 0.15);
         b.rotation.y = (j - 0.5) * 0.22; // set out by hand: a little askew
-        b.rotation.z = (j - 0.5) * 0.06;
         b.castShadow = b.receiveShadow = true;
-        wall.add(markText(b)); // the lettering stays crisp under the watercolour
-        x += size + gap;
+        root.add(markText(b)); // the lettering stays crisp under the watercolour
+        knockables.push({ mesh: b, radius: size / 2, name: 'letter' });
+        x += size + gapOf(size);
         i++;
       }
       return x0 + width;
     };
-    // the name in big blocks over two lines, a staircase: the surname starts where the first name ends; the role
-    // in small blocks under the surname. All in view from the start of the tour, above the Plassey shelf (and clear
-    // of his head when he stands on it)
+    // the name in big blocks over two planks, a staircase: the surname starts where the first name ends; the role
+    // in small blocks centred under the two. A climb from the Plassey shelf (0.56): role 0.70, surname 0.775, first
+    // name 0.87. Each plank sticks out further than the one above, so there's room to stand on its front without
+    // his head (0.11) in the plank overhead
     const [first, ...rest] = name.split(' ');
+    const surname = rest.join(' ');
     const BIG = 0.07;
-    const end = row(first, BIG, -1.6, 0.87, 1); // its top is the highest the opening view shows
-    const surnameAt = end + BIG * 0.12;
-    row(rest.join(' '), BIG, surnameAt, 0.775, 4);
-    row(role, 0.03, surnameAt, 0.7, 7); // its ledge just clears his head on the Plassey shelf (0.56 + 0.11)
+    const X0 = -1.6;
+    // depths: he can only get ~7 cm from the wall facing it (his length), so each plank leaves room in front of that
+    const end = row(first, BIG, X0, 0.87, 0.12, 1);
+    const surnameAt = end + gapOf(BIG);
+    const end2 = row(surname, BIG, surnameAt, 0.775, 0.16, 4); // deep enough to land on and walk along
+    row(role, 0.03, (X0 + end2) / 2 - widthOf(role, 0.03) / 2, 0.7, 0.22, 7); // 6 cm out past the one above
     root.add(wall);
   }
 
