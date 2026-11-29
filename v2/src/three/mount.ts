@@ -774,6 +774,43 @@ export async function mount(tour: HTMLElement) {
     const at = panAt >= 0 && i > panAt ? i + PAN_LEN : i;
     scrollToY(top + (span * at) / scrollUnits(), 'instant');
   };
+  /** Phones at the corkboard: a sideways swipe goes to the next / previous card (and past the ends, to the stop
+   *  before or after), by gliding the scroll to that card's place, so it stays in step with scrolling up and down */
+  {
+    let sx = 0;
+    let sy = 0;
+    let tracking = false;
+    let sideways = false;
+    const atBoard = () => PAN_LEN > 0 && panAt >= 0 && !play.active && !focused && !gating() && Math.round(progress) === panAt;
+    tour.addEventListener('touchstart', (e) => {
+      tracking = e.touches.length === 1 && atBoard();
+      sideways = false;
+      if (!tracking) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    tour.addEventListener('touchmove', (e) => {
+      if (!tracking) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+      if (!sideways && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) sideways = true;
+      else if (!sideways && Math.abs(dy) > 12) tracking = false; // an up/down scroll: leave it to the page
+      if (sideways && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    tour.addEventListener('touchend', (e) => {
+      if (!tracking || !sideways) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) < 40) return;
+      const n = stops[panAt].cards!.xs.length;
+      const next = Math.round(panT * (n - 1)) + (dx < 0 ? 1 : -1);
+      if (next < 0) return scrollToStop(panAt - 1);
+      if (next > n - 1) return scrollToStop(panAt + 1);
+      const top = tour.getBoundingClientRect().top + (deskBox()?.scrollTop ?? scrollY);
+      const span = tour.offsetHeight - innerHeight;
+      scrollToY(top + (span * (panAt + (PAN_LEN * next) / (n - 1))) / scrollUnits(), 'smooth');
+    }, { passive: true });
+  }
   const readScroll = () => {
     const r = tour.getBoundingClientRect();
     const span = tour.offsetHeight - innerHeight;
