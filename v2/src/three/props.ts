@@ -804,6 +804,96 @@ export function buildDesk(M: Materials, aniso: number) {
     }
   }
 
+  // ── the name on the wall, top left: wooden alphabet blocks on two slim ledges, RAKIN TALUKDER over SOFTWARE
+  //    ENGINEER, each block light wood with its letter in dark ink (the site's own Space Grotesk), set out by hand.
+  //    Out of his reach (the wall shelf below tops out at 0.56, a jump adds ~0.34), and not solid ──
+  {
+    const name = content.person.name.toUpperCase(); // "RAKIN TALUKDER"
+    const role = (content.person.resume?.title ?? 'Software Engineer').replace(/[\[\]]/g, '').trim().toUpperCase();
+    // one atlas of the letters needed, each cell a block face: pale wood, a little grain, the letter inked on
+    const letters = [...new Set((name + role).replace(/\s/g, ''))];
+    const CELL = 192;
+    const atlas = document.createElement('canvas');
+    atlas.width = CELL * letters.length;
+    atlas.height = CELL;
+    const atlasTex = new THREE.CanvasTexture(atlas);
+    atlasTex.colorSpace = THREE.SRGBColorSpace;
+    atlasTex.anisotropy = aniso;
+    const paint = () => {
+      const g = atlas.getContext('2d')!;
+      letters.forEach((ch, i) => {
+        const x = i * CELL;
+        g.fillStyle = '#e2c293';
+        g.fillRect(x, 0, CELL, CELL);
+        g.strokeStyle = 'rgba(140, 95, 50, 0.18)'; // grain
+        g.lineWidth = 2;
+        for (let k = 0; k < 9; k++) {
+          const y = ((k * 37 + i * 11) % CELL) + 4;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.bezierCurveTo(x + CELL * 0.3, y + 6, x + CELL * 0.7, y - 6, x + CELL, y + 3);
+          g.stroke();
+        }
+        g.strokeStyle = 'rgba(90, 55, 25, 0.35)'; // a pressed border, like a stamped block
+        g.lineWidth = 6;
+        g.strokeRect(x + 14, 14, CELL - 28, CELL - 28);
+        g.fillStyle = '#2b1a0e';
+        g.font = `700 ${CELL * 0.62}px 'Space Grotesk', system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(ch, x + CELL / 2, CELL * 0.54);
+      });
+      atlasTex.needsUpdate = true;
+    };
+    paint();
+    void document.fonts.load(`700 64px 'Space Grotesk'`).then(paint, () => {});
+    const faceOf = new Map<string, THREE.MeshStandardMaterial>();
+    const face = (ch: string) => {
+      let m = faceOf.get(ch);
+      if (!m) {
+        const t = atlasTex.clone(); // shares the one image: one upload
+        t.repeat.set(1 / letters.length, 1);
+        t.offset.set(letters.indexOf(ch) / letters.length, 0);
+        faceOf.set(ch, (m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 })));
+      }
+      return m;
+    };
+    const wall = new THREE.Group();
+    // a row of blocks on a ledge, centred on cx; returns nothing, adds to the wall
+    const row = (text: string, size: number, cx: number, y: number, seed: number) => {
+      const gap = size * 0.12;
+      const space = size * 0.7;
+      const width = [...text].reduce((w, ch) => w + (ch === ' ' ? space : size + gap), -gap);
+      const ledge = new THREE.Mesh(rbox(width + size * 0.8, size * 0.22, size * 1.5, 0.003), M.shelf);
+      ledge.position.set(cx, y - size * 0.11, -0.55 + size * 0.75);
+      ledge.castShadow = ledge.receiveShadow = true;
+      wall.add(ledge);
+      let x = cx - width / 2;
+      let i = 0;
+      for (const ch of text) {
+        if (ch === ' ') {
+          x += space;
+          continue;
+        }
+        const r = Math.sin(seed + i * 12.9898) * 43758.5453;
+        const j = r - Math.floor(r); // 0..1, steady per block
+        // sides, top and bottom in the shelf's wood; the front shows the letter
+        const mats = [M.shelf, M.shelf, M.shelf, M.shelf, face(ch), M.shelf];
+        const b = new THREE.Mesh(rbox(size, size, size, size * 0.08), mats);
+        b.position.set(x + size / 2, y + size / 2, -0.55 + size * 0.75 + (j - 0.5) * size * 0.25);
+        b.rotation.y = (j - 0.5) * 0.22; // set out by hand: a little askew
+        b.rotation.z = (j - 0.5) * 0.06;
+        b.castShadow = b.receiveShadow = true;
+        wall.add(markText(b)); // the lettering stays crisp under the watercolour
+        x += size + gap;
+        i++;
+      }
+    };
+    row(name, 0.05, -1.05, 0.9, 1); // in view from the start of the tour, above the Plassey shelf
+    row(role, 0.03, -1.05, 0.8, 7); // (and clear of his head when he stands on that shelf)
+    root.add(wall);
+  }
+
   // ── pinboard on the wall: About, Academics, Tech Stack, Experiences ──
   const pin = new THREE.Group();
   pin.position.set(0.0, 0.86, -0.545); // just above the plank: the cat can sit and read it
