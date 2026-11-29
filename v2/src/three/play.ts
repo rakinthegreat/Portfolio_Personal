@@ -166,6 +166,7 @@ export class Play {
   private landing = new THREE.Vector3(-0.78, 0, 0.36);
   /** In his basket while playing (jumped back in): he sits there until a jump or a push takes him back out. */
   private inBasket = false;
+  private basketT = 0; // how long he's been sitting there untouched
   private basketTold = false;
   private mode: 'free' | 'plank' = 'free';
   private turnWay = 0; // turning round on the spot: which way (+1 / −1), kept until he's round; 0 when not
@@ -359,14 +360,18 @@ export class Play {
     const d = Math.hypot(dx, dz);
     return d < 0.75 && (Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / d > 0.35;
   }
-  /** Sitting in the basket mid-game: a jump, or a push in any direction, leaps him back onto the desk. */
-  private updateInBasket() {
+  /** Sitting in the basket mid-game: a jump, or a push in any direction, leaps him back onto the desk. Left alone
+   *  for a few seconds, he curls up and falls asleep, and that's the end of playing (as if you'd stopped). */
+  private updateInBasket(dt: number) {
     const k = this.keys;
     const push =
       ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some((key) => k.has(key)) || this.stick.length() > 0.5;
     if (this.jumpQueued || push) {
       this.inBasket = false;
       this.startLeap(this.cat.root.position.clone(), this.landing.clone(), 'play', 0);
+    } else if ((this.basketT += dt) > 6) {
+      this.think('Zzz…');
+      this.exit(); // in the basket: he curls up and sleeps right there
     }
     this.jumpQueued = false;
     this.vel.set(0, 0, 0);
@@ -405,6 +410,7 @@ export class Play {
       } else if (L.then === 'basket') {
         // home, but still playing: he sits in it, turned back towards the desk
         this.inBasket = true;
+        this.basketT = 0;
         this.yaw = Math.atan2(this.landing.x - this.basketSpot.x, this.landing.z - this.basketSpot.z);
         c.root.rotation.y = this.yaw;
         this.grounded = true;
@@ -593,7 +599,7 @@ export class Play {
 
     if (!leaping && this.active && this.pick) this.updatePick(dt);
     else if (!leaping && this.active && this.act) this.updateAct(dt);
-    else if (!leaping && this.active && this.inBasket) this.updateInBasket();
+    else if (!leaping && this.active && this.inBasket) this.updateInBasket(dt);
     else if (!leaping && (this.active || this.homing)) {
       const k = this.keys;
       let ix = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0) + this.stick.x;
