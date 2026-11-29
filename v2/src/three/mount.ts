@@ -1686,7 +1686,26 @@ export async function mount(tour: HTMLElement) {
    *  planks and tiles, and the letter blocks still in place (any he's knocked off stay where they fell) */
   let signSwapped = false;
   let capTop = 0;
-  let signFade = 0; // where the caption sits under the score card while playing on a phone
+  let signReady = false;
+  let signBoxes: { real: THREE.Box3; standIn: THREE.Box3 } | null = null;
+  const ndc = new THREE.Vector3();
+  /** Is any of this box in the camera's view? (any corner behind the camera counts as yes: better late than seen) */
+  const onScreen = (b: THREE.Box3) => {
+    let l = Infinity;
+    let r = -Infinity;
+    let t = -Infinity;
+    let d = Infinity;
+    for (let i = 0; i < 8; i++) {
+      ndc.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+      if (ndc.clone().applyMatrix4(camera.matrixWorldInverse).z > -camera.near) return true;
+      ndc.project(camera);
+      l = Math.min(l, ndc.x);
+      r = Math.max(r, ndc.x);
+      d = Math.min(d, ndc.y);
+      t = Math.max(t, ndc.y);
+    }
+    return r > -1 && l < 1 && t > -1 && d < 1;
+  }; // where the caption sits under the score card while playing on a phone
   const signEl = (() => {
     const el = document.createElement('div');
     el.className = 'wall-sign';
@@ -1749,18 +1768,23 @@ export async function mount(tour: HTMLElement) {
   function placeNameSign() {
     const { real, copy, blocks } = desk.nameSign;
     if (!real || !copy) return;
-    const swap = camera.aspect < 0.8 && !play.active && !play.busy && !focused && !peek && !gating() && progress < 0.5;
+    const want = camera.aspect < 0.8 && !play.active && !play.busy && !focused && !peek && !gating() && progress < 0.5;
+    // the swap itself is never seen: it waits until neither the real sign nor the stand-ins' spot is on screen (the
+    // camera has turned away, or flown off to him), then happens at once; the very first time, under the loading
+    // screen, it happens straight away
+    if (!signBoxes) {
+      copy.updateMatrixWorld(true);
+      real.updateMatrixWorld(true);
+      const r = new THREE.Box3().setFromObject(real);
+      for (const b of blocks) r.expandByPoint(b.home);
+      signBoxes = { real: r.expandByScalar(0.05), standIn: new THREE.Box3().setFromObject(copy).union(printerBox).expandByScalar(0.05) };
+    }
+    const swap = want !== signSwapped && (!signReady || (!onScreen(signBoxes.real) && !onScreen(signBoxes.standIn))) ? want : signSwapped;
+    signReady = true;
     if (swap !== signSwapped) {
       signSwapped = swap;
-      // a crossfade, not a pop: the stand-ins fade in over the real sign, which then goes; going back, the real sign
-      // is there at once and the stand-ins fade out over it
-      const showReal = (v: boolean) => {
-        real.visible = v;
-        for (const b of blocks) b.mesh.visible = v || b.mesh.position.distanceTo(b.home) > 0.03;
-      };
-      clearTimeout(signFade);
-      if (swap) signFade = window.setTimeout(() => signSwapped && showReal(false), 460);
-      else showReal(true);
+      real.visible = !swap;
+      for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
       signEl.classList.toggle('on', swap);
       printerEl.classList.toggle('on', swap);
       if (swap) printerPage();
