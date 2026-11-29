@@ -566,13 +566,35 @@ export class Play {
   }
   /** Only refuse moves that take him further over the edge, so he can walk along it, turn, or back away. */
   private offDesk(nx: number, nz: number, x: number, z: number, yaw: number) {
+    const y = this.cat.root.position.y;
+    if (y > 0.1) {
+      // up high (the planks on the wall, the shelves, the Pavilion): anything with something under it to come down
+      // on (the desk, a shelf, a plank) is fine; out over nothing but the floor is refused, unless it's over his
+      // basket, which he leaps into instead (see updateHighDrop)
+      if (this.support(nx, nz, yaw, y) > FLOOR + 0.05) return false;
+      if (this.nearBasket(nx, nz, 0.25)) {
+        this.dropToBasket = true;
+        return true;
+      }
+      return this.support(x, z, yaw, y) > FLOOR + 0.05; // (already out over the floor somehow: let him move)
+    }
     const air = !this.grounded;
     const after = this.overhang(nx, nz, yaw, air);
-    if (!(after > 0 && after > this.overhang(x, z, yaw, air) + 1e-6)) return false;
-    // past the desk's outline, but over something raised to stand on (the planks on the wall stick out past it), not
-    // just the floor: fine, walking or in the air
-    const y = this.cat.root.position.y;
-    return !(y > 0.1 && this.support(nx, nz, yaw, y) > 0.1);
+    return after > 0 && after > this.overhang(x, z, yaw, air) + 1e-6;
+  }
+  private nearBasket(x: number, z: number, r: number) {
+    return Math.hypot(x - this.basketSpot.x, z - this.basketSpot.z) < r;
+  }
+  /** A step from up high that would have taken him down by his basket: he leaps into it (aim assist). */
+  private dropToBasket = false;
+  private updateHighDrop(pos: THREE.Vector3) {
+    if (!this.dropToBasket) return;
+    this.dropToBasket = false;
+    if (this.leap || this.inBasket) return;
+    this.backoff = null; // not a refusal after all
+    this.vel.set(0, 0, 0);
+    this.vy = 0;
+    this.startLeap(pos.clone(), this.basketSpot.clone(), 'basket', 0);
   }
 
   /** At an edge: eyes on the drop, he reverse-walks a few steps toward the middle of the desk, then (only sometimes) hisses at it. */
@@ -752,6 +774,7 @@ export class Play {
         this.refuseWet();
       } else if (!this.blocked(pos.x, nz, this.yaw, pos.y)) pos.z = nz;
       else this.vel.z = 0;
+      this.updateHighDrop(pos); // a step off up high, out over his basket: into it he goes
 
       // near the basket and facing it: tell him once that he can hop in; a jump then leaps him straight in (aim
       // assist: the same leap he takes home after playing, so it can't miss)
@@ -771,9 +794,15 @@ export class Play {
         const air = (2 * JUMP_V) / G;
         const lx = pos.x + this.vel.x * air;
         const lz = pos.z + this.vel.z * air;
-        // (unless there's something up there to land on: a plank on the wall reaching past the desk's outline)
-        const landing = this.support(lx, lz, this.yaw, pos.y + 0.34);
-        if (this.overhang(lx, lz, this.yaw, true) > R && !(pos.y > 0.1 && landing > pos.y - 0.02)) {
+        // up high, what matters is what's under where he'd come down: the floor is refused (by his basket, he leaps
+        // into it instead); at desk level it's the desk's edge, as ever
+        const high = pos.y > 0.1;
+        const toFloor = high && this.support(lx, lz, this.yaw, pos.y + 0.34) <= FLOOR + 0.05;
+        if (toFloor && this.nearBasket(lx, lz, 0.45)) {
+          this.vel.set(0, 0, 0);
+          this.jumpQueued = false;
+          this.startLeap(pos.clone(), this.basketSpot.clone(), 'basket', 0);
+        } else if (high ? toFloor : this.overhang(lx, lz, this.yaw, true) > R) {
           this.vel.set(0, 0, 0);
           this.tryHiss();
         } else {
