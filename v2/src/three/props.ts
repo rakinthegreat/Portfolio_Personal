@@ -169,6 +169,13 @@ export function buildDesk(M: Materials, aniso: number) {
       wood.needsUpdate = true;
     };
     img.src = '/logo.svg';
+    // kept out of the watercolour, like the lettering on the screens: a disc on the text layer only (never drawn,
+    // it just marks the spot in the mask). Its edge is the logo's burnt ring, so the change of style doesn't show
+    const keep = new THREE.Mesh(new THREE.CircleGeometry(0.05, 64), new THREE.MeshBasicMaterial());
+    keep.rotation.x = -Math.PI / 2;
+    keep.position.set(-0.86, 0.0003, 0.4);
+    keep.layers.set(TEXT_LAYER);
+    root.add(keep);
   }
 
   // ── the stool and the basket he sleeps in (like the photo) ──
