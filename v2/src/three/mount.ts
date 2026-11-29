@@ -188,7 +188,13 @@ export async function mount(tour: HTMLElement) {
         // paper: a cold-press tooth and faint fibres
         float fibre = vn(vec2(px.x / 1.1 + px.y / 7.0, px.y / 1.6));
         col *= 0.975 + 0.035 * vn(px / 1.25) + 0.012 * fibre;
-        float sharp = texture2D(tMask, vUv).r; // 1 where readable text is visible
+        // 1 where readable text is visible. The mask is drawn at half resolution, so its edges are soft: take the
+        // most of it from the neighbouring mask pixels too (a one-pixel grow), or small lettering gets painted over
+        // round its edges
+        vec2 mt = 1.0 / vec2(textureSize(tMask, 0));
+        float sharp = texture2D(tMask, vUv).r;
+        sharp = max(sharp, max(max(texture2D(tMask, vUv + vec2(mt.x, 0.0)).r, texture2D(tMask, vUv - vec2(mt.x, 0.0)).r),
+                               max(texture2D(tMask, vUv + vec2(0.0, mt.y)).r, texture2D(tMask, vUv - vec2(0.0, mt.y)).r)));
         gl_FragColor = vec4(mix(base.rgb, col, uStrength * (1.0 - sharp)), base.a);
       }`,
   });
