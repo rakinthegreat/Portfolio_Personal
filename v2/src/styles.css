@@ -654,8 +654,10 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 /* phones' opening shot: the name on the wall as HTML tiles (crisp, clear of the watercolour), pinned by mount.ts
    to where the sign stands in, in proportion to the real one: 7 cm blocks, planks 9.5 cm apart, the role in 3.4 cm
    tiles under the two */
-.wall-sign { position: absolute; left: 0; top: 0; z-index: 2; display: none; margin: 0; pointer-events: none; transform-origin: 0 0; }
-.wall-sign.on { display: block; }
+.wall-sign { position: absolute; left: 0; top: 0; z-index: 2; margin: 0; pointer-events: none; transform-origin: 0 0; }
+/* the stand-ins come and go with a soft fade (mount.ts hides / shows the real sign under them) */
+.wall-sign, .wall-printer { opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s 0.45s; }
+.wall-sign.on, .wall-printer.on { opacity: 1; visibility: visible; transition: opacity 0.45s ease, visibility 0s; }
 .wall-sign p { display: flex; margin: 0; }
 .ws-row { gap: 2.6px; width: max-content; padding: 0 9px 3px; margin-left: -9px; background: linear-gradient(#0000 calc(100% - 4px), #b07a45 calc(100% - 4px)); filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
 .ws-row + .ws-row { margin-top: 5px; }
@@ -676,11 +678,10 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
    pinboard's cork and frame. A tap feeds a page out of its slot like the desk printer does: pushed out in stepper-motor
    jerks, tilting a touch as it comes, then the résumé opens */
 .wall-printer {
-  position: absolute; left: 0; top: 0; z-index: 3; display: none;
+  position: absolute; left: 0; top: 0; z-index: 3;
   width: 100px; height: 193px; padding: 0; border: 0; background: none; cursor: pointer;
   transform-origin: 0 0; -webkit-tap-highlight-color: transparent;
 }
-.wall-printer.on { display: block; }
 .wp-body {
   position: absolute; left: 0; top: 0; z-index: 1; width: 100px; height: 116px; display: flex; flex-direction: column; align-items: center;
   padding-top: 30px; box-sizing: border-box; border-radius: 10px;

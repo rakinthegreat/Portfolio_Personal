@@ -1685,7 +1685,8 @@ export async function mount(tour: HTMLElement) {
    *  never drawn). Anywhere else (scrolled on, playing, a close-up, the entry screen) the real sign is back: its
    *  planks and tiles, and the letter blocks still in place (any he's knocked off stay where they fell) */
   let signSwapped = false;
-  let capTop = 0; // where the caption sits under the score card while playing on a phone
+  let capTop = 0;
+  let signFade = 0; // where the caption sits under the score card while playing on a phone
   const signEl = (() => {
     const el = document.createElement('div');
     el.className = 'wall-sign';
@@ -1751,8 +1752,15 @@ export async function mount(tour: HTMLElement) {
     const swap = camera.aspect < 0.8 && !play.active && !play.busy && !focused && !peek && !gating() && progress < 0.5;
     if (swap !== signSwapped) {
       signSwapped = swap;
-      real.visible = !swap;
-      for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
+      // a crossfade, not a pop: the stand-ins fade in over the real sign, which then goes; going back, the real sign
+      // is there at once and the stand-ins fade out over it
+      const showReal = (v: boolean) => {
+        real.visible = v;
+        for (const b of blocks) b.mesh.visible = v || b.mesh.position.distanceTo(b.home) > 0.03;
+      };
+      clearTimeout(signFade);
+      if (swap) signFade = window.setTimeout(() => signSwapped && showReal(false), 460);
+      else showReal(true);
       signEl.classList.toggle('on', swap);
       printerEl.classList.toggle('on', swap);
       if (swap) printerPage();
