@@ -452,8 +452,12 @@ export async function mount(tour: HTMLElement) {
   const GATE_PR = 0.5;
   if (gating() && !location.search.includes('bench')) renderer.setPixelRatio(GATE_PR);
   const GATE_POS = new THREE.Vector3(-1.05, 0.08, 0.85);
-  const PORTRAIT_INTRO_POS = new THREE.Vector3(2.2, 0.62, 2.3);
-  const PORTRAIT_INTRO_LOOK = new THREE.Vector3(-0.24, -0.3, -0.25);
+  /** Phones' opening shot: the same head-on wide shot through an ultra-wide lens (like a phone's 0.5x), so the
+   *  name on the left wall and the printer on the right both fit the narrow frame, aimed so it all sits above the
+   *  intro text (which covers the lower half). Eased back to the normal lens and aim by the first stop */
+  const PORTRAIT_INTRO = { back: 0.05, lookX: -0.08, lookY: -0.65, fov: 102 };
+  let baseFov = 35; // the lens resize() picked for this window; the phones' opening shot widens from it
+  let introW = 0;
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
   const gateAim = new THREE.Vector2(0.22, 0.55);
   const aimP = new THREE.Vector3();
@@ -1120,7 +1124,7 @@ export async function mount(tour: HTMLElement) {
     void pr;
     screens.setSize(w, h);
     camera.aspect = w / h;
-    camera.fov = camera.aspect < 0.8 ? 55 : camera.aspect < 1.2 ? 44 : 35;
+    camera.fov = baseFov = camera.aspect < 0.8 ? 55 : camera.aspect < 1.2 ? 44 : 35;
     camera.updateProjectionMatrix();
     PAN_LEN = camera.aspect < 0.8 && panAt >= 0 ? 2.4 : 0;
     tour.style.setProperty('--stops', String(stops.length + PAN_LEN));
@@ -1312,6 +1316,7 @@ export async function mount(tour: HTMLElement) {
         legacy: setLegacy,
         passes: composer.passes, // to switch one off and see what it costs
         skip: benchSkip,
+        portraitIntro: PORTRAIT_INTRO,
         info: () => ({ pr: renderer.getPixelRatio(), w: renderer.domElement.width, h: renderer.domElement.height, gtao: gtao?.enabled ?? false, level }),
       },
     });
@@ -1399,16 +1404,12 @@ export async function mount(tour: HTMLElement) {
       const u = progress / (stops.length - 1);
       posCurve.getPoint(u, tmpP);
       lookCurve.getPoint(u, tmpL);
-      if (camera.aspect < 0.8) {
-        // portrait (phones): the head-on wide shot can't fit the name on the left wall and the printer on the right
-        // in a narrow frame. From the room's front-right corner, low, looking back across the desk, they line up
-        // one above the other instead, all in the top half (the intro text covers the bottom). Eased into the tour
-        // on the way to the first stop
-        const w = 1 - smooth(0, 1, progress);
-        if (w > 0) {
-          tmpP.lerp(PORTRAIT_INTRO_POS, w);
-          tmpL.lerp(PORTRAIT_INTRO_LOOK, w);
-        }
+      // portrait (phones): the wide shot through an ultra-wide lens (see PORTRAIT_INTRO, and the lens below)
+      introW = camera.aspect < 0.8 ? 1 - smooth(0, 1, progress) : 0;
+      if (introW > 0) {
+        tmpP.z += PORTRAIT_INTRO.back * introW;
+        tmpL.x += PORTRAIT_INTRO.lookX * introW;
+        tmpL.y += PORTRAIT_INTRO.lookY * introW;
       }
       if (flyT >= 0) {
         // flying to a clicked thing: eased in and out, lifted a little in the middle so it arcs over the desk
@@ -1435,6 +1436,13 @@ export async function mount(tour: HTMLElement) {
     }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+    const intro = !focused && !play.active && !gating() ? introW : 0;
+    // phones' opening shot: an ultra-wide lens, easing back to the normal one by the first stop
+    const lens = baseFov + (PORTRAIT_INTRO.fov - baseFov) * intro;
+    if (Math.abs(camera.fov - lens) > 0.01) {
+      camera.fov = lens;
+      camera.updateProjectionMatrix();
+    }
 
     // résumé sliding out of the printer in stepper-motor jerks, then settling in the tray
     if (printT >= 0 && printT <= PRINT_SECS + 0.5) {
