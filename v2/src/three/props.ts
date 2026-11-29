@@ -899,10 +899,23 @@ export function buildDesk(M: Materials, aniso: number) {
       }
       return x0 + width;
     };
+    /** The role: thin letter tiles set into the wall (no plank, nothing to climb or knock). */
+    const tiles = (text: string, size: number, x0: number, y: number) => {
+      let x = x0;
+      for (const ch of text) {
+        if (ch === ' ') {
+          x += spaceOf(size);
+          continue;
+        }
+        const t = new THREE.Mesh(rbox(size, size, 0.008, 0.002), [M.shelf, M.shelf, M.shelf, M.shelf, face(ch), M.shelf]);
+        t.position.set(x + size / 2, y + size / 2, -0.55 + 0.003); // sunk most of the way into the plaster
+        t.receiveShadow = true;
+        wall.add(markText(t));
+        x += size + gapOf(size);
+      }
+    };
     // the name in big blocks over two planks, a staircase: the surname starts where the first name ends; the role
-    // in small blocks centred under the two. A climb from the Plassey shelf (0.56): role 0.70, surname 0.775, first
-    // name 0.87. Each plank sticks out further than the one above, so there's room to stand on its front without
-    // his head (0.11) in the plank overhead
+    // set into the wall, centred under the two. A climb from the Plassey shelf (0.56): surname 0.775, first name 0.87
     const [first, ...rest] = name.split(' ');
     const surname = rest.join(' ');
     const BIG = 0.07;
@@ -910,8 +923,8 @@ export function buildDesk(M: Materials, aniso: number) {
     // depths: he can only get ~7 cm from the wall facing it (his length), so each plank leaves room in front of that
     const end = row(first, BIG, X0, 0.87, 0.12, 1);
     const surnameAt = end + gapOf(BIG);
-    const end2 = row(surname, BIG, surnameAt, 0.775, 0.16, 4); // deep enough to land on and walk along
-    row(role, 0.03, (X0 + end2) / 2 - widthOf(role, 0.03) / 2, 0.7, 0.22, 7); // 6 cm out past the one above
+    const end2 = row(surname, BIG, surnameAt, 0.775, 0.12, 4);
+    tiles(role, 0.03, (X0 + end2) / 2 - widthOf(role, 0.03) / 2, 0.665); // low enough to show under the plank above
     root.add(wall);
   }
 
