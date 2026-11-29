@@ -1018,12 +1018,35 @@ export async function mount(tour: HTMLElement) {
   let backSilent = false;
   addEventListener('popstate', () => {
     if (backSilent) return void (backSilent = false); // we took the entry back ourselves (scrolled to the top by hand)
+    if (closeupArmed) {
+      // Back out of a close-up (a screen, the clock, the Plassey box): just that, back to where you were
+      closeupArmed = false;
+      if (focused) unfocus();
+      peek = null;
+      hintKey = '';
+      return;
+    }
     if (!backArmed) return;
     backArmed = false;
     if (focused) unfocus();
     if (play.active) play.exit();
     jumpToStop(0); // flies straight back, like a click
   });
+  /** A close-up (a screen, the clock, the Plassey box's close look) has a history entry of its own while it's open,
+   *  so Back closes it rather than leaving the site or flying to the start; closed any other way (Esc, its button, a
+   *  click elsewhere) the entry is taken back quietly */
+  let closeupArmed = false;
+  const syncCloseupHistory = () => {
+    const open = !!focused || !!peek;
+    if (open && !closeupArmed) {
+      closeupArmed = true;
+      history.pushState({ desk: 'closeup' }, '');
+    } else if (!open && closeupArmed) {
+      closeupArmed = false;
+      backSilent = true;
+      history.back();
+    }
+  };
   const armBack = () => {
     if (!backArmed && progress > 0.6 && !focused && !play.active) {
       backArmed = true;
@@ -1358,6 +1381,7 @@ export async function mount(tour: HTMLElement) {
   const deskFace = document.querySelector<HTMLElement>('[data-pick="desk"]');
   renderer.setAnimationLoop(() => {
     if (!warmed) return;
+    syncCloseupHistory();
     const frameStart = performance.now();
     const camStill = Math.abs(camPos.x - lastCamX) + Math.abs(camPos.y - lastCamY) + Math.abs(camPos.z - lastCamZ) < 1e-5;
     lastCamX = camPos.x;
