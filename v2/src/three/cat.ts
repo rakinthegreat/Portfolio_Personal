@@ -506,6 +506,19 @@ export class Cat {
     this.scratchT = 1.05;
   }
   /** Absorb a landing. */
+  /** Sit up straight at once (for the desk photo); returns a function that puts him back exactly as he was. */
+  sitForPhoto(t: number) {
+    const pose = { ...this.pose };
+    const keep = { state: this.state, idle: this.idle, airborne: this.airborne, bend: this.bend, auto: this.autonomous, idleT: this.idleT, actT: this.actT };
+    Object.assign(this.pose, { tuck: 0, curl: 0, roll: 0, walk: 0, air: 0, hiss: 0, awake: 1, sit: 1, lie: 0, groom: 0, stretch: 0, land: 0, scratch: 0, bend: 0 });
+    [this.state, this.idle, this.airborne, this.bend, this.autonomous, this.idleT, this.actT] = ['idle', 'sit', false, 0, true, 3, 0];
+    this.update(0, t); // dt 0: the pose stays exactly as set, the bones follow it
+    return () => {
+      Object.assign(this.pose, pose);
+      [this.state, this.idle, this.airborne, this.bend, this.autonomous, this.idleT, this.actT] = [keep.state, keep.idle, keep.airborne, keep.bend, keep.auto, keep.idleT, keep.actT];
+      this.update(0, t);
+    };
+  }
   landed() {
     this.landT = 0.18;
   }

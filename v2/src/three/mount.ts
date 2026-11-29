@@ -453,7 +453,15 @@ export async function mount(tour: HTMLElement) {
   if (gating() && !location.search.includes('bench')) renderer.setPixelRatio(GATE_PR);
   const GATE_POS = new THREE.Vector3(-1.05, 0.08, 0.85);
   /** The desk photo's set-up: the lens, where he sits, where the name blocks stand (tunable under ?debug) */
-  const PHOTO_SET = { fov: 48, pos: [0.03, 0.6, 0.86] as [number, number, number], look: [0, 0.03, 0.2] as [number, number, number], spot: [0, 0, 0.27] as [number, number, number], blocksZ: 0.42 };
+  const PHOTO_SET = {
+    fov: 60,
+    pos: [-1.28, 0.56, 0.9] as [number, number, number],
+    look: [-0.24, -0.04, -0.14] as [number, number, number],
+    spot: [-0.8, 0, 0.3] as [number, number, number],
+    /** the name blocks: along the front edge, just to his right (from the lens) */
+    blocks: [-0.58, 0, 0.37] as [number, number, number],
+    fitW: 0.3,
+  };
   let PORTRAIT_TILT = 0.1; // how far up phones' opening shot looks (m, at the look point)
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
   const gateAim = new THREE.Vector2(0.22, 0.55);
@@ -1953,20 +1961,23 @@ export async function mount(tour: HTMLElement) {
     // stage it
     const was = { pos: cat.root.position.clone(), rot: cat.root.rotation.y, vis: cat.root.visible };
     cat.root.position.copy(SPOT);
-    cat.root.rotation.y = 0; // facing the lens
+    const BLK = new THREE.Vector3(...PHOTO_SET.blocks);
+    cat.root.rotation.y = Math.atan2(BLK.x - SPOT.x, BLK.z - SPOT.z); // side on to the lens, looking at his blocks
     cat.root.visible = true;
+    const unsit = cat.sitForPhoto(performance.now() / 1000);
     const cleared: THREE.Object3D[] = [];
     for (const k of desk.knockables) {
       const p = k.mesh.position;
-      if (k.mesh.visible && k.name !== 'mug' && Math.abs(p.x) < 0.42 && p.z > 0.14 && p.y < 0.12) {
+      const near = Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < 0.14 || Math.hypot(p.x - BLK.x, p.z - BLK.z) < 0.2;
+      if (k.mesh.visible && k.name !== 'camera' && near && p.y < 0.12) {
         k.mesh.visible = false;
         cleared.push(k.mesh);
       }
     }
     const blocks = new THREE.Group();
     // the name in blocks, in front of him: only ~0.26 m of desk shows across the portrait frame at that depth, so a
-    // long name with a space goes on two rows (first word behind), and the blocks shrink to fit what's left
-    const FIT_W = 0.26;
+    // long name with a space goes on two rows (the first word stacked on the second), and the blocks shrink to fit what's left
+    const FIT_W = PHOTO_SET.fitW;
     const step = 1.12;
     const sizeFor = (rows: string[]) => Math.min(0.042, FIT_W / (Math.max(...rows.map((r) => r.length)) * step));
     let rows = [who];
@@ -1984,20 +1995,22 @@ export async function mount(tour: HTMLElement) {
     const size = sizeFor(rows);
     rows.forEach((text, ri) => {
       const letters = [...text];
-      const z0 = PHOTO_SET.blocksZ - (rows.length - 1 - ri) * size * 1.5;
+      const y0 = (rows.length - 1 - ri) * size; // the first word stacked on top of the second
       let x = -((letters.length * size * step - size * (step - 1)) / 2);
       letters.forEach((ch, i) => {
         if (ch !== ' ') {
           const b = desk.nameSign.block(ch, size);
           const j = Math.sin((i + ri * 17) * 12.9898 + 3) * 43758.5453;
           const r = j - Math.floor(j);
-          b.position.set(x + size / 2, size / 2, z0 + (r - 0.5) * size * 0.3);
-          b.rotation.y = (r - 0.5) * 0.3;
+          b.position.set(x + size / 2, y0 + size / 2, (r - 0.5) * size * (y0 ? 0.12 : 0.3));
+          b.rotation.y = (r - 0.5) * (y0 ? 0.12 : 0.3);
           blocks.add(b);
         }
         x += size * step;
       });
     });
+    blocks.position.copy(BLK);
+    blocks.rotation.y = Math.atan2(pcam.position.x - BLK.x, pcam.position.z - BLK.z); // the row faces the lens
     scene.add(blocks);
     const cardMats = pinCards.map((c) => c.mesh.material);
     pinCards.forEach((c) => (c.mesh.material = c.img)); // the board's cards as images (the live HTML can't be photographed)
@@ -2006,33 +2019,52 @@ export async function mount(tour: HTMLElement) {
     const lapMat = lapScreen.material;
     lapScreen.material = photoScreen();
 
-    // render: the scene, the site's warm grade, then tone mapping + sRGB, all off screen
-    const rtA = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H, { type: THREE.HalfFloatType, samples: 4 });
-    const rtB = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H, { type: THREE.HalfFloatType });
-    const rtC = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H);
+    // render it the way the desk is drawn (the painted filter, the grade, crisp text): the whole pipeline, for one
+    // frame, sized to the photo and seen through the photo's lens; then everything resized back. The canvas shows
+    // that frame for a blink, under the flash
     const pixels = new Uint8Array(PHOTO_W * PHOTO_H * 4);
-    const output = composer.passes.find((p) => p instanceof OutputPass) as OutputPass;
+    const savedPr = renderer.getPixelRatio();
+    const camWas = { pos: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, aspect: camera.aspect };
+    const PR = 2; // drawn as a 540 × 960 screen at 2×: brush strokes the size they are on a phone
+    const cw = PHOTO_W / PR;
+    const ch = PHOTO_H / PR;
     try {
       cat.root.updateMatrixWorld(true);
-      renderer.setRenderTarget(rtA);
-      renderer.clear();
-      renderer.render(scene, pcam);
-      grade.render(renderer, rtB, rtA, 0, false);
-      output.render(renderer, rtC, rtB, 0, false);
-      renderer.readRenderTargetPixels(rtC, 0, 0, PHOTO_W, PHOTO_H, pixels);
+      renderer.setPixelRatio(PR);
+      renderer.setSize(cw, ch, false);
+      composer.setPixelRatio(PR);
+      composer.setSize(cw, ch);
+      (paint.uniforms.uTexel.value as THREE.Vector2).set(2.2 / cw, 2.2 / ch);
+      (paint.uniforms.uRes.value as THREE.Vector2).set(cw, ch);
+      textMask.setSize(cw, ch);
+      camera.position.copy(pcam.position);
+      camera.quaternion.copy(pcam.quaternion);
+      camera.fov = pcam.fov;
+      camera.aspect = pcam.aspect;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      renderTextMask();
+      blur.enabled = false;
+      composer.render(0);
+      const gl = renderer.getContext();
+      gl.readPixels(0, 0, PHOTO_W, PHOTO_H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     } finally {
-      renderer.setRenderTarget(null);
       // put everything back
+      camera.position.copy(camWas.pos);
+      camera.quaternion.copy(camWas.q);
+      camera.fov = camWas.fov;
+      camera.aspect = camWas.aspect;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(savedPr);
+      resize();
       scene.remove(blocks);
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
       lapScreen.material = lapMat;
       cleared.forEach((m) => (m.visible = true));
+      unsit();
       cat.root.position.copy(was.pos);
       cat.root.rotation.y = was.rot;
       cat.root.visible = was.vis;
-      rtA.dispose();
-      rtB.dispose();
-      rtC.dispose();
     }
 
     // onto a canvas (upright; the screens' see-through holes come out as dark, switched-off screens)
@@ -2049,7 +2081,7 @@ export async function mount(tour: HTMLElement) {
     g.putImageData(img, 0, 0);
 
     // his speech bubble, above his head, inside the middle 4:3
-    const head = SPOT.clone().add(new THREE.Vector3(0, 0.13, 0)).project(pcam);
+    const head = SPOT.clone().add(new THREE.Vector3(0, 0.27, 0)).project(pcam); // the top of his head, sitting
     const hx = (head.x * 0.5 + 0.5) * PHOTO_W;
     const hy = (-head.y * 0.5 + 0.5) * PHOTO_H;
     const SAFE_T = (PHOTO_H - PHOTO_W * (4 / 3)) / 2;
@@ -2068,7 +2100,7 @@ export async function mount(tour: HTMLElement) {
     const bw = Math.max(...lines.map((l) => g.measureText(l).width)) + 96;
     const bh = lines.length * LH + 64;
     const bx = Math.min(PHOTO_W - 60 - bw, Math.max(60, hx - bw / 2));
-    const by = Math.max(SAFE_T + 30, hy - 90 - bh);
+    const by = SAFE_T + 40; // up over the wall: the desk's things stay in view below it
     g.save();
     g.shadowColor = 'rgba(0, 0, 0, 0.35)';
     g.shadowBlur = 24;
@@ -2078,8 +2110,9 @@ export async function mount(tour: HTMLElement) {
     g.roundRect(bx, by, bw, bh, 48);
     // the tail, down toward him
     const tx = Math.min(bx + bw - 90, Math.max(bx + 90, hx));
+    g.closePath();
     g.moveTo(tx - 34, by + bh - 2);
-    g.lineTo(hx, Math.min(hy - 20, by + bh + 70));
+    g.lineTo(hx, Math.max(by + bh + 40, hy - 30));
     g.lineTo(tx + 34, by + bh - 2);
     g.fill();
     g.restore();
