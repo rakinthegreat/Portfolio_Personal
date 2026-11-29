@@ -697,6 +697,8 @@ export async function mount(tour: HTMLElement) {
     }
     // a mug that's already over has nothing more to offer; tissues only do anything while playing
     if ((id === 'mug' && mug.userData.tipped) || (id && mode === 'click' && PLAY_ONLY_IDS.has(id))) id = null;
+    // phones: no hint buttons for the pinboard or the socials books (you read the one, tap a spine on the other)
+    if (touchOnly && (id === 'pinboard' || id === 'socials')) id = null;
     const h = id ? HINTS[id] ?? (id.startsWith('social:') ? ([`Visit ${id.slice(7)}`, false] as [string, boolean]) : null) : null;
     if (!h) {
       hintEl.classList.remove('on');
