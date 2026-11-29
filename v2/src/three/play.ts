@@ -890,6 +890,7 @@ export class Play {
 
     this.updateCaps(dt, t, pos);
     this.updateBodies(dt, pos, Math.hypot(this.vel.x, this.vel.z));
+    this.bumpBlocks();
 
     // look at whatever's nearby, and show its caption
     let near: Prop | null = null;
@@ -1203,6 +1204,43 @@ export class Play {
         this.renderHud();
       }
     });
+  }
+
+  /** The letter blocks on the wall bump into each other (a shove along a plank knocks the next one on, like
+   *  dominoes) instead of passing through: spheres of their size, pushed apart, trading speed along the hit. */
+  private blocks: Body[] | null = null;
+  private bumpBlocks() {
+    this.blocks ??= this.bodies.filter((b) => b.k.name === 'letter');
+    const bs = this.blocks;
+    const n = new THREE.Vector3();
+    for (let i = 0; i < bs.length; i++) {
+      const a = bs[i];
+      if (a.carried) continue;
+      for (let j = i + 1; j < bs.length; j++) {
+        const c = bs[j];
+        if (c.carried || (a.resting && c.resting)) continue;
+        const pa = a.k.mesh.position;
+        const pc = c.k.mesh.position;
+        n.subVectors(pc, pa);
+        const min = a.k.radius + c.k.radius;
+        const d2 = n.lengthSq();
+        if (d2 >= min * min || d2 < 1e-10) continue;
+        const d = Math.sqrt(d2);
+        n.divideScalar(d);
+        const over = min - d;
+        pa.addScaledVector(n, -over / 2);
+        pc.addScaledVector(n, over / 2);
+        const rv = (c.vel.x - a.vel.x) * n.x + (c.vel.y - a.vel.y) * n.y + (c.vel.z - a.vel.z) * n.z;
+        if (rv < 0) {
+          const imp = (-(1 + 0.3) * rv) / 2; // equal blocks, a dull wooden knock (not very bouncy)
+          a.vel.addScaledVector(n, -imp);
+          c.vel.addScaledVector(n, imp);
+          if (-rv > 0.25 && (a.resting || c.resting)) sfx.knock();
+        }
+        a.resting = false;
+        c.resting = false;
+      }
+    }
   }
 
   private updateBodies(dt: number, catPos: THREE.Vector3, catSpeed: number) {
