@@ -898,6 +898,13 @@ export async function mount(tour: HTMLElement) {
       return;
     }
     const i = stops.findIndex((s) => s.id === (stopOf[hit] ?? hit));
+    // the clock (or the plaque in its place) has no stop of its own: one click goes straight to its close-up, with
+    // the tour moved to the laptop's stop underneath, so Esc comes back to the desk beside it
+    if ((hit === 'clock' || hit === 'plaque') && !play.active) {
+      if (i >= 0 && i !== Math.round(progress)) jumpToStop(i);
+      actions[hit]?.();
+      return;
+    }
     // tapping the 3D screen itself presses the control under the pointer (app icon, project card, tab)
     const screenHit = lastHit && (lastHit.object === desk.laptopScreen ? 'laptop' : lastHit.object === desk.phoneScreen ? 'phone' : null);
     if (screenHit && lastHit!.uv && (play.active || i === Math.round(progress))) {
