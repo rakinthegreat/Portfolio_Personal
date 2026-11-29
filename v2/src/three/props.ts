@@ -18,6 +18,9 @@ export interface Prop { id: string; object: THREE.Object3D; anchor: THREE.Vector
 export interface ShelfBook { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; w: number; h: number; d: number; x: number; front: number }
 export interface Knockable { mesh: THREE.Object3D; radius: number; name?: string; roll?: number }
 
+/** What the letter blocks can spell (the photo's name blocks are filtered to these) */
+export const LETTER_SET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&.-!?';
+
 export const DESK = { minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 };
 /** Layer for anything with readable text: the painted filter keeps these pixels sharp. */
 export const TEXT_LAYER = 1;
@@ -58,7 +61,12 @@ export function buildDesk(M: Materials, aniso: number) {
   const knockables: Knockable[] = [];
   /** The name on the wall: the real sign (planks + tiles, and its letter blocks with where each sits at home) and a
    *  smaller display copy for phones' opening shot */
-  const nameSign: { real: THREE.Object3D | null; copy: THREE.Object3D | null; blocks: { mesh: THREE.Object3D; home: THREE.Vector3 }[] } = { real: null, copy: null, blocks: [] };
+  const nameSign: {
+    real: THREE.Object3D | null;
+    copy: THREE.Object3D | null;
+    blocks: { mesh: THREE.Object3D; home: THREE.Vector3 }[];
+    block: (ch: string, size: number) => THREE.Mesh;
+  } = { real: null, copy: null, blocks: [], block: () => new THREE.Mesh() };
 
   const shadowed = <T extends THREE.Object3D>(o: T) => {
     o.traverse((c) => {
@@ -813,25 +821,29 @@ export function buildDesk(M: Materials, aniso: number) {
   {
     const name = content.person.name.toUpperCase(); // "RAKIN TALUKDER"
     const role = (content.person.resume?.title ?? 'Software Engineer').replace(/[\[\]]/g, '').trim().toUpperCase();
-    // one atlas of the letters needed, each cell a block face: pale wood, a little grain, the letter inked on
-    const letters = [...new Set((name + role).replace(/\s/g, ''))];
+    // one atlas of block faces (pale wood, a little grain, the letter inked on): every letter and digit and a few
+    // marks, in a grid (the photo spells a visitor's name in blocks too), plus anything else the name and role use
+    const letters = [...new Set(LETTER_SET + (name + role).replace(/\s/g, ''))];
     const CELL = 256;
+    const COLS = 8;
+    const ROWS = Math.ceil(letters.length / COLS);
     const atlas = document.createElement('canvas');
-    atlas.width = CELL * letters.length;
-    atlas.height = CELL;
+    atlas.width = CELL * COLS;
+    atlas.height = CELL * ROWS;
     const atlasTex = new THREE.CanvasTexture(atlas);
     atlasTex.colorSpace = THREE.SRGBColorSpace;
     atlasTex.anisotropy = aniso;
     const paint = () => {
       const g = atlas.getContext('2d')!;
       letters.forEach((ch, i) => {
-        const x = i * CELL;
+        const x = (i % COLS) * CELL;
+        const y0 = Math.floor(i / COLS) * CELL;
         g.fillStyle = '#e2c293';
-        g.fillRect(x, 0, CELL, CELL);
+        g.fillRect(x, y0, CELL, CELL);
         g.strokeStyle = 'rgba(140, 95, 50, 0.18)'; // grain
         g.lineWidth = 2;
         for (let k = 0; k < 9; k++) {
-          const y = ((k * 37 + i * 11) % CELL) + 4;
+          const y = y0 + ((k * 37 + i * 11) % CELL) + 4;
           g.beginPath();
           g.moveTo(x, y);
           g.bezierCurveTo(x + CELL * 0.3, y + 6, x + CELL * 0.7, y - 6, x + CELL, y + 3);
@@ -839,12 +851,12 @@ export function buildDesk(M: Materials, aniso: number) {
         }
         g.strokeStyle = 'rgba(90, 55, 25, 0.35)'; // a pressed border, like a stamped block
         g.lineWidth = 6;
-        g.strokeRect(x + 14, 14, CELL - 28, CELL - 28);
+        g.strokeRect(x + 14, y0 + 14, CELL - 28, CELL - 28);
         g.fillStyle = '#2b1a0e';
         g.font = `700 ${CELL * 0.62}px 'Space Grotesk', system-ui, sans-serif`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillText(ch, x + CELL / 2, CELL * 0.54);
+        g.fillText(ch, x + CELL / 2, y0 + CELL * 0.54);
       });
       atlasTex.needsUpdate = true;
     };
@@ -858,8 +870,9 @@ export function buildDesk(M: Materials, aniso: number) {
       let m = faceOf.get(ch);
       if (!m) {
         const t = atlasTex.clone(); // shares the one image: one upload
-        t.repeat.set(1 / letters.length, 1);
-        t.offset.set(letters.indexOf(ch) / letters.length, 0);
+        const i = Math.max(0, letters.indexOf(ch));
+        t.repeat.set(1 / COLS, 1 / ROWS);
+        t.offset.set((i % COLS) / COLS, 1 - (Math.floor(i / COLS) + 1) / ROWS); // (the image's top row is the texture's top)
         m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 });
         // read a sharper mip level than the GPU would pick: the letters stay crisp from across the room (at worst a
         // touch of sparkle, never mush)
@@ -871,6 +884,12 @@ export function buildDesk(M: Materials, aniso: number) {
     };
     const wall = new THREE.Group();
     const signBlocks = nameSign.blocks;
+    /** One letter block (the photo spells a name in these on the desk) */
+    nameSign.block = (ch: string, size: number) => {
+      const b = new THREE.Mesh(rbox(size, size, size, size * 0.08), [M.shelf, M.shelf, M.shelf, M.shelf, face(ch), M.shelf]);
+      b.castShadow = b.receiveShadow = true;
+      return markText(b);
+    };
     const gapOf = (size: number) => size * 0.12;
     const spaceOf = (size: number) => size * 0.7;
     const widthOf = (text: string, size: number) => [...text].reduce((w, ch) => w + (ch === ' ' ? spaceOf(size) : size + gapOf(size)), -gapOf(size));
@@ -1307,6 +1326,55 @@ export function buildDesk(M: Materials, aniso: number) {
   knock(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.008, 28), M.ledRed), 0.006, -0.12, 0, 0.42);
   knock(new THREE.Mesh(rbox(0.05, 0.012, 0.02, 0.003), M.metal), 0.008, 0.28, 0, 0.0);
   knock(new THREE.Mesh(rbox(0.045, 0.016, 0.025, 0.005), new THREE.MeshStandardMaterial({ color: 0xf2a2b0, roughness: 0.8 })), 0.009, -0.7, 0.145, -0.25);
+  // a Sony Cyber-shot DSC-W530 (93 × 52.5 × 19 mm), silver, lying on its back on the desk's front right: while
+  // playing, he can take a photo with it (or knock it off, or carry it); on the tour it's just a camera
+  {
+    const W = 0.093;
+    const H = 0.019; // its thickness, lying down
+    const D = 0.0525;
+    const cam = new THREE.Group();
+    const body = new THREE.Mesh(rbox(W, H, D, 0.006), M.pavilion);
+    cam.add(body);
+    // the lens: a stepped barrel off to the right, with its dark glass
+    const lensAt = new THREE.Vector3(0.022, H / 2, -0.004);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0135, 0.004, 40), new THREE.MeshStandardMaterial({ color: 0x9a9da2, roughness: 0.25, metalness: 0.85 }));
+    barrel.position.copy(lensAt).y += 0.002;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0098, 0.0105, 0.0025, 36), new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.4, metalness: 0.4 }));
+    ring.position.copy(lensAt).y += 0.0048;
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.0068, 32), new THREE.MeshStandardMaterial({ color: 0x0c1220, roughness: 0.05, metalness: 0.6 }));
+    glass.rotation.x = -Math.PI / 2;
+    glass.position.copy(lensAt).y += 0.0062;
+    // the flash window, top left, and the brand
+    const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.011, 0.006), new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.15, emissive: 0x332f26 }));
+    flash.rotation.x = -Math.PI / 2;
+    flash.position.set(-0.03, H / 2 + 0.0004, -0.017);
+    const label = document.createElement('canvas');
+    label.width = 512;
+    label.height = 128;
+    {
+      const g = label.getContext('2d')!;
+      g.fillStyle = '#2c2d31';
+      g.font = `700 64px 'Helvetica Neue', Arial, sans-serif`;
+      g.textBaseline = 'middle';
+      g.fillText('SONY', 8, 44);
+      g.font = `italic 400 34px 'Helvetica Neue', Arial, sans-serif`;
+      g.fillText('Cyber-shot', 10, 102);
+    }
+    const labelTex = new THREE.CanvasTexture(label);
+    labelTex.colorSpace = THREE.SRGBColorSpace;
+    labelTex.anisotropy = aniso;
+    const brand = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.009), new THREE.MeshStandardMaterial({ map: labelTex, transparent: true, roughness: 0.4 }));
+    brand.rotation.x = -Math.PI / 2;
+    brand.position.set(-0.022, H / 2 + 0.0004, 0.011);
+    // the shutter button, on the top edge
+    const shutter = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.002, 20), new THREE.MeshStandardMaterial({ color: 0xc8cbd0, roughness: 0.2, metalness: 0.9 }));
+    shutter.rotation.x = Math.PI / 2;
+    shutter.position.set(0.028, 0, -D / 2 - 0.0008);
+    cam.add(barrel, ring, glass, flash, markText(brand), shutter);
+    cam.rotation.y = -0.45;
+    shadowed(cam);
+    knock(cam, H / 2, 0.5, 0, 0.38, 'camera');
+  }
 
   return { root, props, boxes, knockables, nameSign, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };
 }

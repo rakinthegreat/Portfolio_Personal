@@ -160,6 +160,8 @@ export class Play {
   private thoughtT = 0;
   /** Called with the nearby prop's id when F is pressed (and it isn't a book to scratch). */
   onInteract: (id: string) => void = () => {};
+  /** F at the camera: a photo of the desk (mount.ts) */
+  onPhoto: () => void = () => {};
   /** The thing F would act on right now: 'book' or a prop id. */
   interactable: string | null = null;
   private propBounds = new Map<string, THREE.Box3>();
@@ -1934,6 +1936,7 @@ export class Play {
     const r = this.reachable();
     if (r?.body?.k.name === 'tissue' && !r.body.soaked) return 'tissue'; // G pick up · F scrunch
     if (r?.body?.k.name === 'ball') return 'ball'; // G pick up · F bat
+    if (r?.body?.k.name === 'camera') return 'camera'; // F take a photo · G pick up
     if (r) return 'pickup';
     if (this.facingBook(pos)) return 'book';
     if (this.nearProp === 'tissues' && this.tissuesLeft <= 0) return null;
@@ -1953,6 +1956,7 @@ export class Play {
       const r = this.reachable();
       if (r?.body?.k.name === 'tissue' && !r.body.soaked) return this.startAct('scrunch', 0.75, Play.bendFor(r.m.position.y - pos.y).bend, r.body);
       if (r?.body?.k.name === 'ball') return this.startAct('bat', 0.4, 0.45, r.body);
+      if (r?.body?.k.name === 'camera') return this.onPhoto();
     }
     if (this.nearProp === 'tissues' && !this.facingBook(pos)) {
       if (this.tissuesLeft > 0) this.startAct('pull', 0.55, 0.15);

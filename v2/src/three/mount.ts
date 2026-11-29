@@ -9,7 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import content from '../content.json';
 import { makeMaterials, setMaxAnisotropy } from './materials';
-import { buildDesk, TEXT_LAYER } from './props';
+import { buildDesk, LETTER_SET, TEXT_LAYER } from './props';
 import { buildStops } from './stops';
 import { Cat } from './cat';
 import { Play } from './play';
@@ -452,6 +452,8 @@ export async function mount(tour: HTMLElement) {
   const GATE_PR = 0.5;
   if (gating() && !location.search.includes('bench')) renderer.setPixelRatio(GATE_PR);
   const GATE_POS = new THREE.Vector3(-1.05, 0.08, 0.85);
+  /** The desk photo's set-up: the lens, where he sits, where the name blocks stand (tunable under ?debug) */
+  const PHOTO_SET = { fov: 48, pos: [0.03, 0.6, 0.86] as [number, number, number], look: [0, 0.03, 0.2] as [number, number, number], spot: [0, 0, 0.27] as [number, number, number], blocksZ: 0.42 };
   let PORTRAIT_TILT = 0.1; // how far up phones' opening shot looks (m, at the look point)
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
   const gateAim = new THREE.Vector2(0.22, 0.55);
@@ -674,6 +676,7 @@ export async function mount(tour: HTMLElement) {
   const DUAL: Record<string, [string, string][]> = {
     tissue: [['F', 'Scrunch it into a ball'], ['G', 'Pick it up']], // the first is what tapping the hint does
     ball: [['F', 'Bat it'], ['G', 'Pick it up']],
+    camera: [['F', 'Take a photo'], ['G', 'Pick it up']],
     wipe: [['F', 'Wipe up the coffee'], ['G', 'Drop it']],
   };
   const PLAY_ONLY_IDS = new Set(['tissues']); // nothing happens clicking these on the tour
@@ -725,7 +728,7 @@ export async function mount(tour: HTMLElement) {
     }
   });
   const debug: { cam: { pos: THREE.Vector3; look: THREE.Vector3 } | null; gateMs: number } = { cam: null, gateMs: 1 }; // gateMs 0: never rest
-  if (location.search.includes('debug')) Object.assign(window, { __desk: { cat, play, camera, screens, desk, debug, renderer, scene, gatePos: GATE_POS, gateLook } });
+  if (location.search.includes('debug')) Object.assign(window, { __desk: { cat, play, camera, screens, desk, debug, renderer, scene, gatePos: GATE_POS, gateLook, photo: PHOTO_SET, takePhoto: (w: string) => takePhoto(w) } });
 
   // caption buttons
   captions.addEventListener('click', (e) => {
@@ -1821,6 +1824,276 @@ export async function mount(tour: HTMLElement) {
     const pb = (-Math.min(a.y, c.y) * 0.5 + 0.5) * H;
     const pk = Math.min((pr - pl) / 100, (pb - pt) / 193);
     printerEl.style.transform = `translate(${(pl + pr) / 2 - 50 * pk}px, ${pt}px) scale(${pk})`;
+  }
+
+  // ── the camera on the desk (play mode only): a photo of the desk, him in it, a name spelled in blocks ──
+  // A 1080 × 1920 portrait (shareable as is), with everything that matters inside the middle 4:3 (1080 × 1440) so
+  // a square-ish crop still keeps it. Rendered off screen in one go: he's posed, the blocks set out, small things
+  // cleared from the spot, the shot taken, and everything put back before the next frame is drawn
+  const PHOTO_W = 1080;
+  const PHOTO_H = 1920;
+  const PHOTO_LINE = "I explored Rakin's desk at rakin-talukder.me";
+  const keepKeys = (el: HTMLElement) => el.addEventListener('keydown', (e) => e.stopPropagation()); // not his WASD / Esc
+  const nameDlg = document.createElement('dialog');
+  nameDlg.className = 'photo-dlg';
+  nameDlg.innerHTML = `<form method="dialog" class="pd-card">
+      <p class="pd-title">Say cheese!</p>
+      <label class="pd-label">Whose name goes on the blocks?<input name="who" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="MI MAO" /></label>
+      <div class="pd-btns"><button value="cancel" type="submit" class="pd-btn">Cancel</button><button value="go" type="submit" class="pd-btn pd-go">Take the photo</button></div>
+    </form>`;
+  keepKeys(nameDlg);
+  document.body.append(nameDlg);
+  const viewDlg = document.createElement('dialog');
+  viewDlg.className = 'photo-dlg photo-view';
+  viewDlg.innerHTML = `<div class="pd-card"><img class="pd-shot" alt="A photo of Rakin's desk with Mi Mao" />
+      <div class="pd-btns"><button type="button" class="pd-btn" data-close>Close</button><button type="button" class="pd-btn" data-save>Save</button><button type="button" class="pd-btn pd-go" data-share>Share</button></div></div>`;
+  keepKeys(viewDlg);
+  document.body.append(viewDlg);
+  let shot: Blob | null = null;
+  const shotName = 'rakins-desk-mi-mao.png';
+  const save = () => {
+    if (!shot) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(shot);
+    a.download = shotName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  viewDlg.querySelector('[data-close]')!.addEventListener('click', () => viewDlg.close());
+  viewDlg.querySelector('[data-save]')!.addEventListener('click', save);
+  viewDlg.querySelector('[data-share]')!.addEventListener('click', async () => {
+    if (!shot) return;
+    const file = new File([shot], shotName, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text: PHOTO_LINE });
+      } catch {
+        /* closed the share sheet */
+      }
+    } else save(); // no share sheet here: keep it instead
+  });
+  const flashEl = document.createElement('div');
+  flashEl.className = 'photo-flash';
+  sticky.append(flashEl);
+
+  play.onPhoto = () => {
+    if (nameDlg.open || viewDlg.open) return;
+    const input = nameDlg.querySelector('input')!;
+    input.value = localStorage.getItem('photo-name') ?? '';
+    nameDlg.returnValue = '';
+    nameDlg.showModal();
+    input.focus();
+  };
+  nameDlg.addEventListener('close', () => {
+    if (nameDlg.returnValue !== 'go') return;
+    const raw = nameDlg.querySelector('input')!.value.trim();
+    localStorage.setItem('photo-name', raw);
+    const who = [...raw.toUpperCase()].filter((ch) => ch === ' ' || LETTER_SET.includes(ch)).join('').replace(/\s+/g, ' ').trim() || 'MI MAO';
+    void takePhoto(who);
+  });
+
+  /** The Victus's screen, for photos: a little browser window on the projects page (drawn once) */
+  let photoScreenMat: THREE.MeshBasicMaterial | null = null;
+  function photoScreen() {
+    if (photoScreenMat) return photoScreenMat;
+    const c = document.createElement('canvas');
+    c.width = 1280;
+    c.height = 800;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#2a5d8f'; // the desktop behind the window
+    g.fillRect(0, 0, 1280, 800);
+    g.fillStyle = '#f7f5f0';
+    g.fillRect(22, 22, 1236, 712);
+    g.fillStyle = '#e6e2da'; // tabs + address bar
+    g.fillRect(22, 22, 1236, 98);
+    g.fillStyle = '#ffffff';
+    g.fillRect(34, 30, 230, 40);
+    g.fillRect(34, 78, 1212, 32);
+    g.fillStyle = '#333';
+    g.font = '600 20px system-ui, sans-serif';
+    g.fillText('Live Projects', 52, 57);
+    g.font = '18px system-ui, sans-serif';
+    g.fillText('rakin-talukder.me/projects', 52, 100);
+    g.fillStyle = '#111';
+    g.font = '700 54px system-ui, sans-serif';
+    g.fillText('Live Projects', 70, 200);
+    const cols = ['#e9d8c0', '#cfe0d4', '#d8d4ec', '#f0d2cc', '#d2e2ee', '#ece6c8'];
+    for (let i = 0; i < 6; i++) {
+      const x = 70 + (i % 3) * 386;
+      const y = 250 + Math.floor(i / 3) * 230;
+      g.fillStyle = cols[i];
+      g.fillRect(x, y, 360, 200);
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillRect(x + 20, y + 140, 160, 18);
+      g.fillStyle = 'rgba(0,0,0,0.25)';
+      g.fillRect(x + 20, y + 168, 240, 12);
+    }
+    g.fillStyle = '#1c1c1c'; // the taskbar
+    g.fillRect(0, 748, 1280, 52);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    photoScreenMat = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    return photoScreenMat;
+  }
+
+  async function takePhoto(who: string) {
+    await document.fonts.load("64px 'Patrick Hand'").catch(() => {});
+    sfx.shutter();
+    flashEl.classList.remove('on');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('on');
+
+    // the shot: from the front of the desk, a touch above it, him in the middle
+    const pcam = new THREE.PerspectiveCamera(PHOTO_SET.fov, PHOTO_W / PHOTO_H, 0.01, 30);
+    pcam.position.set(...PHOTO_SET.pos);
+    pcam.lookAt(...PHOTO_SET.look);
+    pcam.updateMatrixWorld();
+    const SPOT = new THREE.Vector3(...PHOTO_SET.spot);
+
+    // stage it
+    const was = { pos: cat.root.position.clone(), rot: cat.root.rotation.y, vis: cat.root.visible };
+    cat.root.position.copy(SPOT);
+    cat.root.rotation.y = 0; // facing the lens
+    cat.root.visible = true;
+    const cleared: THREE.Object3D[] = [];
+    for (const k of desk.knockables) {
+      const p = k.mesh.position;
+      if (k.mesh.visible && k.name !== 'mug' && Math.abs(p.x) < 0.42 && p.z > 0.14 && p.y < 0.12) {
+        k.mesh.visible = false;
+        cleared.push(k.mesh);
+      }
+    }
+    const blocks = new THREE.Group();
+    // the name in blocks, in front of him: only ~0.26 m of desk shows across the portrait frame at that depth, so a
+    // long name with a space goes on two rows (first word behind), and the blocks shrink to fit what's left
+    const FIT_W = 0.26;
+    const step = 1.12;
+    const sizeFor = (rows: string[]) => Math.min(0.042, FIT_W / (Math.max(...rows.map((r) => r.length)) * step));
+    let rows = [who];
+    const sp = who.indexOf(' ');
+    if (sp > 0 && sizeFor(rows) < 0.034) {
+      // the split that keeps the longer row shortest
+      const words = who.split(' ');
+      let best = rows;
+      for (let i = 1; i < words.length; i++) {
+        const cand = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+        if (sizeFor(cand) > sizeFor(best)) best = cand;
+      }
+      rows = best;
+    }
+    const size = sizeFor(rows);
+    rows.forEach((text, ri) => {
+      const letters = [...text];
+      const z0 = PHOTO_SET.blocksZ - (rows.length - 1 - ri) * size * 1.5;
+      let x = -((letters.length * size * step - size * (step - 1)) / 2);
+      letters.forEach((ch, i) => {
+        if (ch !== ' ') {
+          const b = desk.nameSign.block(ch, size);
+          const j = Math.sin((i + ri * 17) * 12.9898 + 3) * 43758.5453;
+          const r = j - Math.floor(j);
+          b.position.set(x + size / 2, size / 2, z0 + (r - 0.5) * size * 0.3);
+          b.rotation.y = (r - 0.5) * 0.3;
+          blocks.add(b);
+        }
+        x += size * step;
+      });
+    });
+    scene.add(blocks);
+    const cardMats = pinCards.map((c) => c.mesh.material);
+    pinCards.forEach((c) => (c.mesh.material = c.img)); // the board's cards as images (the live HTML can't be photographed)
+    // the Victus's screen is live HTML too: in the photo it shows a drawn browser page instead of a dark hole
+    const lapScreen = desk.laptopScreen as THREE.Mesh;
+    const lapMat = lapScreen.material;
+    lapScreen.material = photoScreen();
+
+    // render: the scene, the site's warm grade, then tone mapping + sRGB, all off screen
+    const rtA = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H, { type: THREE.HalfFloatType, samples: 4 });
+    const rtB = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H, { type: THREE.HalfFloatType });
+    const rtC = new THREE.WebGLRenderTarget(PHOTO_W, PHOTO_H);
+    const pixels = new Uint8Array(PHOTO_W * PHOTO_H * 4);
+    const output = composer.passes.find((p) => p instanceof OutputPass) as OutputPass;
+    try {
+      cat.root.updateMatrixWorld(true);
+      renderer.setRenderTarget(rtA);
+      renderer.clear();
+      renderer.render(scene, pcam);
+      grade.render(renderer, rtB, rtA, 0, false);
+      output.render(renderer, rtC, rtB, 0, false);
+      renderer.readRenderTargetPixels(rtC, 0, 0, PHOTO_W, PHOTO_H, pixels);
+    } finally {
+      renderer.setRenderTarget(null);
+      // put everything back
+      scene.remove(blocks);
+      pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
+      lapScreen.material = lapMat;
+      cleared.forEach((m) => (m.visible = true));
+      cat.root.position.copy(was.pos);
+      cat.root.rotation.y = was.rot;
+      cat.root.visible = was.vis;
+      rtA.dispose();
+      rtB.dispose();
+      rtC.dispose();
+    }
+
+    // onto a canvas (upright; the screens' see-through holes come out as dark, switched-off screens)
+    const c = document.createElement('canvas');
+    c.width = PHOTO_W;
+    c.height = PHOTO_H;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(PHOTO_W, PHOTO_H);
+    for (let y = 0; y < PHOTO_H; y++) {
+      const src = (PHOTO_H - 1 - y) * PHOTO_W * 4;
+      img.data.set(pixels.subarray(src, src + PHOTO_W * 4), y * PHOTO_W * 4);
+    }
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+    g.putImageData(img, 0, 0);
+
+    // his speech bubble, above his head, inside the middle 4:3
+    const head = SPOT.clone().add(new THREE.Vector3(0, 0.13, 0)).project(pcam);
+    const hx = (head.x * 0.5 + 0.5) * PHOTO_W;
+    const hy = (-head.y * 0.5 + 0.5) * PHOTO_H;
+    const SAFE_T = (PHOTO_H - PHOTO_W * (4 / 3)) / 2;
+    g.font = "64px 'Patrick Hand', 'Caveat Brush', cursive";
+    const lines: string[] = [];
+    let line = '';
+    for (const w of PHOTO_LINE.split(' ')) {
+      const next = line ? `${line} ${w}` : w;
+      if (g.measureText(next).width > 720 && line) {
+        lines.push(line);
+        line = w;
+      } else line = next;
+    }
+    lines.push(line);
+    const LH = 78;
+    const bw = Math.max(...lines.map((l) => g.measureText(l).width)) + 96;
+    const bh = lines.length * LH + 64;
+    const bx = Math.min(PHOTO_W - 60 - bw, Math.max(60, hx - bw / 2));
+    const by = Math.max(SAFE_T + 30, hy - 90 - bh);
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    g.shadowBlur = 24;
+    g.shadowOffsetY = 8;
+    g.fillStyle = '#fffaf0';
+    g.beginPath();
+    g.roundRect(bx, by, bw, bh, 48);
+    // the tail, down toward him
+    const tx = Math.min(bx + bw - 90, Math.max(bx + 90, hx));
+    g.moveTo(tx - 34, by + bh - 2);
+    g.lineTo(hx, Math.min(hy - 20, by + bh + 70));
+    g.lineTo(tx + 34, by + bh - 2);
+    g.fill();
+    g.restore();
+    g.fillStyle = '#2b1d12';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 32 + LH / 2 + i * LH));
+
+    shot = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+    if (!shot) return;
+    const imgEl = viewDlg.querySelector<HTMLImageElement>('.pd-shot')!;
+    if (imgEl.src) URL.revokeObjectURL(imgEl.src);
+    imgEl.src = URL.createObjectURL(shot);
+    viewDlg.showModal();
   }
 
   /** Shut the desk down completely (the visitor picked the standard page): stop drawing, free the GPU. */

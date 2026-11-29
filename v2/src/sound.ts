@@ -89,6 +89,12 @@ function cutHiss() {
 
 const fx = {
   click: () => tone(1800, 0.05, 'square', 0.05),
+  // a compact camera's shutter: a soft mechanical clack and a breath of the mirrorless "shh"
+  shutter: () => {
+    noise(0.06, 2400, 0.9, 0.12);
+    tone(2600, 0.025, 'square', 0.04, undefined, 0.05);
+    noise(0.04, 4800, 1.2, 0.06, 0.07);
+  },
   keycap: () => {
     tone(880, 0.09, 'triangle', 0.12);
     tone(1320, 0.12, 'triangle', 0.1, undefined, 0.07);
