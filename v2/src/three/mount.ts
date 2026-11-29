@@ -518,6 +518,21 @@ export async function mount(tour: HTMLElement) {
   type Device = 'laptop' | 'phone' | 'calc' | 'plaque';
   let focused: Device | null = null;
   const focusPos = new THREE.Vector3();
+  /** A close look at something that isn't a screen (the Plassey box on its shelf): the camera flies to it and holds
+   *  there until you click it again (which does its thing), click elsewhere, scroll, or press Esc. */
+  let peek: { id: string; pos: THREE.Vector3; look: THREE.Vector3; progress: number } | null = null;
+  const PEEKS: Record<string, { look: [number, number, number]; w: number }> = {
+    boardgame: { look: [-0.86, 0.6, -0.45], w: 0.2 }, // the lid, from above and in front
+  };
+  const startPeek = (id: string) => {
+    const p = PEEKS[id];
+    const look = new THREE.Vector3(...p.look);
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const d = (p.w / (2 * t * Math.min(camera.aspect, 1.6))) * (camera.aspect < 1 ? 1.5 : 2.2);
+    const pos = look.clone().addScaledVector(new THREE.Vector3(0, 0.75, 0.66).normalize(), d);
+    peek = { id, pos, look, progress };
+    hintKey = ''; // the hover hint changes from "take a closer look" to what a click does now
+  };
   const focusLook = new THREE.Vector3();
   const devices: Record<Device, { anchor: THREE.Object3D; w: number; h: number }> = {
     laptop: { anchor: desk.laptopScreen, w: desk.SCR_W, h: desk.SCR_W / 1.6 },
@@ -680,7 +695,8 @@ export async function mount(tour: HTMLElement) {
       hintEl.classList.remove('on');
       return;
     }
-    const label = mode === 'key' && !h[1] ? PLAY_ONLY[id!] ?? h[0] : h[0];
+    let label = mode === 'key' && !h[1] ? PLAY_ONLY[id!] ?? h[0] : h[0];
+    if (mode === 'click' && id && PEEKS[id] && peek?.id !== id) label = 'Take a closer look';
     const key = mode === 'click' ? 'CLICK' : id === 'pickup' || id === 'drop' ? 'G' : h[1] ? 'F' : '';
     hintEl.innerHTML = `${key ? `<kbd>${key}</kbd>` : ''}<span>${label}</span>`;
     hintEl.classList.add('on');
@@ -871,6 +887,10 @@ export async function mount(tour: HTMLElement) {
   const stopOf: Record<string, string> = { boardgame: 'laptop', calc: 'phone', plaque: 'laptop', clock: 'laptop' };
   renderer.domElement.addEventListener('click', (e) => {
     const hit = pick(e);
+    if (peek && hit !== peek.id) {
+      peek = null; // a click anywhere else ends the close look
+      hintKey = '';
+    }
     if (hit === 'cat') {
       cat.poke();
       if (Math.random() < 0.35) sfx.meow();
@@ -900,6 +920,14 @@ export async function mount(tour: HTMLElement) {
       return;
     }
     const i = stops.findIndex((s) => s.id === (stopOf[hit] ?? hit));
+    // something with a close look of its own: the first click flies there, the next one does its thing
+    if (PEEKS[hit] && !play.active) {
+      if (peek?.id !== hit) return startPeek(hit);
+      peek = null;
+      hintKey = '';
+      actions[hit]?.();
+      return;
+    }
     // the clock (or the plaque in its place) has no stop of its own: one click goes straight to its close-up, with
     // the tour moved to the laptop's stop underneath, so Esc comes back to the desk beside it
     if ((hit === 'clock' || hit === 'plaque') && !play.active) {
@@ -1033,6 +1061,11 @@ export async function mount(tour: HTMLElement) {
       return;
     }
     if (!tourInView()) return;
+    if (k === 'Escape' && peek) {
+      peek = null; // out of a close look, back to where the tour was
+      hintKey = '';
+      return void e.preventDefault();
+    }
     if (k === 'Escape' && !play.active && progress > 0.3) return void (e.preventDefault(), jumpToStop(0)); // back to the start, flying straight there
     if (lower === 'h' || k === '?') return void (e.preventDefault(), toggleHelp());
     if (lower === 'm') return void setSound(!soundOn());
@@ -1301,7 +1334,10 @@ export async function mount(tour: HTMLElement) {
     const t = clock.elapsedTime;
     const k = 1 - Math.exp(-dt * 6);
 
-    if (focused || play.active) flyT = -1; // a flight is cut short by opening a screen or starting to play
+    if (focused || play.active) {
+      flyT = -1; // a flight is cut short by opening a screen or starting to play…
+      peek = null; // …and so is a close look
+    }
     if (focused) {
       camPos.lerp(focusPos, k);
       camLook.lerp(focusLook, k);
@@ -1330,6 +1366,17 @@ export async function mount(tour: HTMLElement) {
       }
       camPos.lerp(GATE_POS, k);
       camLook.lerp(gateLook, Math.max(k, 0.25));
+    } else if (peek) {
+      // a close look (the Plassey box): held until a scroll moves the tour on
+      readScroll();
+      if (Math.abs(progress - peek.progress) > 0.04) {
+        peek = null;
+        hintKey = '';
+      } else {
+        flyT = -1;
+        camPos.lerp(peek.pos, k);
+        camLook.lerp(peek.look, k);
+      }
     } else {
       if (catPosing) {
         // a view was picked: back to his nap
@@ -1391,7 +1438,7 @@ export async function mount(tour: HTMLElement) {
       mug.rotation.x = Math.cos(t * 17) * 0.05 * mugWobble * mugWobble;
     }
 
-    const introFade = play.active || focused ? 0 : 1 - smooth(0.05, 0.45, progress);
+    const introFade = play.active || focused || peek ? 0 : 1 - smooth(0.05, 0.45, progress);
     if (heroCopy) heroCopy.style.opacity = String(introFade);
     const nearBasket = !play.busy && Math.abs(progress - 1) < 0.4;
     hint.style.opacity = String(nearBasket ? 1 : 0);
