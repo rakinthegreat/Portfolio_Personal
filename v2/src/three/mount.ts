@@ -452,6 +452,7 @@ export async function mount(tour: HTMLElement) {
   const GATE_PR = 0.5;
   if (gating() && !location.search.includes('bench')) renderer.setPixelRatio(GATE_PR);
   const GATE_POS = new THREE.Vector3(-1.05, 0.08, 0.85);
+  let PORTRAIT_TILT = 0.1; // how far up phones' opening shot looks (m, at the look point)
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
   const gateAim = new THREE.Vector2(0.22, 0.55);
   const aimP = new THREE.Vector3();
@@ -1308,6 +1309,7 @@ export async function mount(tour: HTMLElement) {
         goto: (i: number) => jumpToStop(i),
         stops: stops.map((s) => s.id),
         legacy: setLegacy,
+        tilt: (v: number) => (PORTRAIT_TILT = v),
         passes: composer.passes, // to switch one off and see what it costs
         skip: benchSkip,
         info: () => ({ pr: renderer.getPixelRatio(), w: renderer.domElement.width, h: renderer.domElement.height, gtao: gtao?.enabled ?? false, level }),
@@ -1397,7 +1399,12 @@ export async function mount(tour: HTMLElement) {
       const u = progress / (stops.length - 1);
       posCurve.getPoint(u, tmpP);
       lookCurve.getPoint(u, tmpL);
-      if (camera.aspect < 0.8) tmpP.z += 0.35 * (1 - smooth(0, 1, progress)); // portrait: step back on the wide shot
+      if (camera.aspect < 0.8) {
+        // portrait (phones): on the wide shot, step back, and tilt up (less floor, more wall)
+        const w = 1 - smooth(0, 1, progress);
+        tmpP.z += 0.35 * w;
+        tmpL.y += PORTRAIT_TILT * w;
+      }
       if (flyT >= 0) {
         // flying to a clicked thing: eased in and out, lifted a little in the middle so it arcs over the desk
         flyT = Math.min(1, flyT + dt / FLY_SECS);
