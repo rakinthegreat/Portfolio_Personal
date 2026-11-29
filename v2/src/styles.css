@@ -670,8 +670,9 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 .ws-gap { width: 7.5px; flex: none; }
 .ws-row .ws-gap { width: 15px; }
 
-/* phones' opening shot: a little résumé printer on the wall left of the pinboard (mount.ts pins it there); a tap feeds
-   a page out of its slot, in the desk printer's stepper-motor jerks, then the résumé opens */
+/* phones' opening shot: a little résumé printer on the wall left of the pinboard (mount.ts pins it there), in the
+   shelves' light wood. A tap feeds a page out of its slot like the desk printer does: pushed out in stepper-motor
+   jerks, tilting a touch as it comes, then the résumé opens */
 .wall-printer {
   position: absolute; left: 0; top: 0; z-index: 3; display: none;
   width: 100px; height: 172px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -679,35 +680,29 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 }
 .wall-printer.on { display: block; }
 .wp-body {
-  position: absolute; left: 0; top: 0; width: 100px; height: 116px; display: flex; flex-direction: column; align-items: center;
+  position: absolute; left: 0; top: 0; z-index: 1; width: 100px; height: 116px; display: flex; flex-direction: column; align-items: center;
   padding-top: 30px; box-sizing: border-box; border-radius: 10px;
-  /* walnut, like the captions and buttons: grain over a dark-to-warm gradient, a brass rim, a parchment label */
   background:
-    repeating-linear-gradient(92deg, rgba(255, 220, 170, 0.07) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(88deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 17px),
-    linear-gradient(180deg, #7a4f2c, #5b3a22 50%, #48301b);
-  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 6px 14px rgba(20, 8, 0, 0.55), 0 0 0 1px #2e1b0e, 0 0 0 3px rgba(201, 160, 90, 0.55);
+    repeating-linear-gradient(93deg, rgba(120, 80, 40, 0.10) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(87deg, rgba(255, 240, 210, 0.12) 0 2px, transparent 2px 13px),
+    linear-gradient(180deg, #d8b98d, #cdaa7d 55%, #b98f5f);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.5), inset 0 -3px 0 rgba(90, 55, 25, 0.25), 0 6px 14px rgba(20, 8, 0, 0.5), 0 0 0 1px #8a5f36;
   color: #3a2616;
 }
-.wp-body b, .wp-body small { position: relative; padding: 0 8px; background: #f2e3c4; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
-.wp-body b { padding-top: 3px; border-radius: 3px 3px 0 0; }
-.wp-body small { margin-top: 0 !important; padding-bottom: 3px; border-radius: 0 0 3px 3px; opacity: 1 !important; color: #7a5a3a; }
-.wp-body b { font: 700 13px var(--mono); letter-spacing: 2px; }
-.wp-body small { margin-top: 5px; font: 400 9px var(--mono); letter-spacing: 0.5px; opacity: 0.6; }
-.wp-led { position: absolute; right: 9px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: #5bff8a; box-shadow: 0 0 6px #5bff8a; }
-.wp-slot { position: absolute; left: 12px; right: 12px; bottom: 11px; height: 6px; border-radius: 3px; background: #1a100a; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 220, 170, 0.25); }
-/* the page: tucked in the slot, fed out downward when printing */
-.wp-paper {
-  position: absolute; left: 20px; top: 108px; width: 60px; height: 64px; overflow: hidden;
-  display: flex; flex-direction: column; gap: 5px; padding: 8px 7px; box-sizing: border-box;
+.wp-body b, .wp-body small { padding: 0 8px; background: #f6ead2; box-shadow: 0 1px 0 rgba(90, 55, 25, 0.35); }
+.wp-body b { padding-top: 3px; border-radius: 3px 3px 0 0; font: 700 13px var(--mono); letter-spacing: 2px; }
+.wp-body small { padding-bottom: 3px; border-radius: 0 0 3px 3px; font: 400 9px var(--mono); letter-spacing: 0.5px; color: #7a5a3a; }
+.wp-slot { position: absolute; left: 12px; right: 12px; bottom: 11px; height: 6px; border-radius: 3px; background: #2a1a0e; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 240, 210, 0.4); }
+/* the page comes out of the slot: a window starting at the slot, the sheet pushed down through it */
+.wp-paper { position: absolute; left: 20px; top: 107px; width: 60px; height: 66px; overflow: hidden; perspective: 160px; }
+.wp-sheet {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px 7px; box-sizing: border-box;
   background: #fbf3e2; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
-  clip-path: inset(0 0 100% 0);
+  transform: translateY(-100%); transform-origin: 50% 0;
 }
-.wp-paper i { display: block; height: 3px; border-radius: 2px; background: #bdb5aa; }
-.wp-paper i:first-child { width: 70%; height: 5px; background: #3a2c20; }
-.wp-paper i:nth-child(3) { width: 85%; }
-.wall-printer.printing .wp-paper { animation: wp-feed 1.4s steps(9, end) forwards; }
-.wall-printer.printing .wp-led { animation: wp-blink 0.18s 8 alternate; }
-@keyframes wp-feed { to { clip-path: inset(0 0 0 0); } }
-@keyframes wp-blink { to { opacity: 0.2; } }
+.wp-sheet i { display: block; height: 3px; border-radius: 2px; background: #bdb5aa; }
+.wp-sheet i:first-child { width: 70%; height: 5px; background: #3a2c20; }
+.wp-sheet i:nth-child(3) { width: 85%; }
+.wall-printer.printing .wp-sheet { animation: wp-feed 1.4s steps(18, end) forwards; }
+@keyframes wp-feed { to { transform: translateY(0) rotateX(-14deg); } }
 .wall-printer:active .wp-body { transform: translateY(1px); }
