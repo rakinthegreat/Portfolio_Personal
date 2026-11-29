@@ -1705,7 +1705,7 @@ export async function mount(tour: HTMLElement) {
     b.type = 'button';
     b.className = 'wall-printer';
     b.setAttribute('aria-label', 'Print my résumé');
-    b.innerHTML = `<span class="wp-body"><b>RÉSUMÉ</b><small>tap to print</small><span class="wp-slot"></span></span><span class="wp-paper"><span class="wp-sheet"><i></i><i></i><i></i><i></i></span></span>`;
+    b.innerHTML = `<span class="wp-body"><b>RÉSUMÉ</b><small>tap to print</small><span class="wp-slot"></span></span><span class="wp-paper"><span class="wp-sheet"></span></span>`;
     let busy = false;
     b.addEventListener('click', () => {
       if (busy) return;
@@ -1722,6 +1722,17 @@ export async function mount(tour: HTMLElement) {
     sticky.append(b);
     return b;
   })();
+  /** The page it prints is the real résumé, like the desk printer's: that page's own image, shrunk (each time it's
+   *  shown: cheap, and never an early copy from before the fonts arrived) */
+  const printerPage = () => {
+    const src = ((desk.paper as THREE.Mesh).material as THREE.MeshStandardMaterial).map?.image as HTMLCanvasElement | undefined;
+    if (!src?.width) return;
+    const c = document.createElement('canvas');
+    c.width = 240;
+    c.height = Math.round((240 * src.height) / src.width);
+    c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height);
+    printerEl.querySelector<HTMLElement>('.wp-sheet')!.style.backgroundImage = `url(${c.toDataURL('image/jpeg', 0.85)})`;
+  };
   const printerBox = new THREE.Box3(new THREE.Vector3(-0.92, 0.62, -0.55), new THREE.Vector3(-0.47, 1.12, -0.55));
   const signBox = new THREE.Box3();
   const signCorner = new THREE.Vector3();
@@ -1744,6 +1755,7 @@ export async function mount(tour: HTMLElement) {
       for (const b of blocks) b.mesh.visible = !swap || b.mesh.position.distanceTo(b.home) > 0.03;
       signEl.classList.toggle('on', swap);
       printerEl.classList.toggle('on', swap);
+      if (swap) printerPage();
       if (!swap) printerEl.classList.remove('printing');
       if (swap) {
         layoutSign();
@@ -1775,7 +1787,7 @@ export async function mount(tour: HTMLElement) {
     const pr = (Math.max(a.x, c.x) * 0.5 + 0.5) * W;
     const pt = (-Math.max(a.y, c.y) * 0.5 + 0.5) * H;
     const pb = (-Math.min(a.y, c.y) * 0.5 + 0.5) * H;
-    const pk = Math.min((pr - pl) / 100, (pb - pt) / 172);
+    const pk = Math.min((pr - pl) / 100, (pb - pt) / 193);
     printerEl.style.transform = `translate(${(pl + pr) / 2 - 50 * pk}px, ${pt}px) scale(${pk})`;
   }
 
