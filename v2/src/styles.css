@@ -660,7 +660,7 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 }
 .ws-row b:nth-child(odd) { transform: rotate(-2deg); }
 .ws-row b:nth-child(3n) { transform: rotate(2.5deg); }
-.wall-sign .ws-role { justify-content: center; gap: 1.3px; margin-top: 40px; } /* (.wall-sign p would win otherwise) */
+.wall-sign .ws-role { justify-content: center; gap: 1.3px; margin-top: 14px; } /* (.wall-sign p would win otherwise) */
 .ws-role b { width: 10.7px; height: 10.7px; font-size: 6.6px; border-radius: 1px; box-shadow: inset 0 0 0 0.8px rgba(90, 55, 25, 0.35); }
 .ws-gap { width: 7.5px; flex: none; }
 .ws-row .ws-gap { width: 15px; }
