@@ -290,9 +290,8 @@ dialog.arcade { padding: 0; border: 0; background: transparent; overflow: visibl
   font-family: 'Patrick Hand', 'Caveat Brush', cursive;
 }
 .pin-label { margin: 0; font-size: 22px; letter-spacing: 2px; color: #64584c; }
-.pin-head { position: relative; margin: 2px 0 18px; min-height: 150px; }
-.pin-ghost { position: absolute; left: -6px; top: -20px; font: 400 200px/1 'Caveat Brush', cursive; color: #d1c3aa; }
-.pin-head h3 { position: relative; margin: 0; padding-top: 52px; font: 400 70px/0.95 'Caveat Brush', cursive; letter-spacing: 0.5px; }
+.pin-head { position: relative; margin: 2px 0 18px; }
+.pin-head h3 { position: relative; margin: 0; padding-top: 14px; font: 400 70px/0.95 'Caveat Brush', cursive; letter-spacing: 0.5px; }
 .pin-big { margin: 0; font-size: 31px; line-height: 1.32; }
 .pin-list { list-style: none; margin: 0; padding: 0; }
 .pin-list li { padding: 11px 0; border-top: 2px dashed #bcac91; }

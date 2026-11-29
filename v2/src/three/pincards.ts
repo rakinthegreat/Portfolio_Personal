@@ -14,7 +14,7 @@ function card(n: string, label: string, heading: string, body: string) {
   el.style.height = `${Math.round(CARD_PX * 1.415)}px`;
   el.innerHTML = `
     <p class="pin-label">${n} · ${esc(label)}</p>
-    <div class="pin-head"><span class="pin-ghost" aria-hidden="true">${n}</span><h3>${heading}</h3></div>
+    <div class="pin-head"><h3>${heading}</h3></div>
     ${body}`;
   return el;
 }
