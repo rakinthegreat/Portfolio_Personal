@@ -234,7 +234,7 @@ a.tool { display: inline-flex; align-items: center; text-decoration: none; }
   .play-jump { display: block; position: absolute; right: 24px; bottom: 120px; z-index: 4; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); font: 700 13px var(--mono); touch-action: none; }
 }
 @media (max-width: 640px) {
-  .play-btn { bottom: auto; top: 70px; }
+  .play-btn { bottom: auto; top: 70px; padding: 8px 12px; font-size: 10px; letter-spacing: 1.5px; } /* smaller on phones */
   .play-btn kbd { display: none; }
   .play-stats { top: 120px; }
 }

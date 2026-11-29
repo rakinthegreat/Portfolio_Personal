@@ -951,8 +951,8 @@ export function buildDesk(M: Materials, aniso: number) {
     for (const o of wall.children) inner.add(o.clone());
     for (const b of signBlocks) inner.add(b.mesh.clone());
     copy.add(inner);
-    copy.scale.setScalar(0.6);
-    copy.position.set(-0.58, 1.245, -0.55); // on a phone: left of the Play button, the surname just below it
+    copy.scale.setScalar(0.66);
+    copy.position.set(-0.5, 1.33, -0.55); // on a phone: up above the pinboard's left end
     copy.visible = false;
     root.add(copy);
     nameSign.real = wall;
