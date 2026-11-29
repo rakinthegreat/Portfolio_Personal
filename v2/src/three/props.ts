@@ -111,6 +111,74 @@ export function buildDesk(M: Materials, aniso: number) {
   // ── desk ──────────────────────────────────────────────
   block(2.0, 0.04, 1.0, M.desk, 0, -0.04, 0, 0.004);
   for (const [x, z] of [[-0.96, -0.46], [0.96, -0.46], [-0.96, 0.46], [0.96, 0.46]]) block(0.05, 0.72, 0.05, M.desk, x, -0.76, z, 0.004, false);
+  // the site's logo, laser-burned into the desk's front-left corner (where he lands from his basket): the logo's
+  // dark shape as scorched wood, sunk a touch into the grain. A decal just above the top; the logo is drawn in
+  // once it has loaded
+  {
+    const S = 512;
+    const color = document.createElement('canvas');
+    const height = document.createElement('canvas');
+    color.width = color.height = height.width = height.height = S;
+    const map = new THREE.CanvasTexture(color);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = aniso;
+    const bump = new THREE.CanvasTexture(height);
+    const img = new Image();
+    img.onload = () => {
+      // the logo is a black disc under a white shape: what's dark (the R) is what gets burned, so it reads as it does
+      // on screen, dark on light, the desk's own wood standing in for the white
+      const pad = S * 0.04;
+      const D = S - pad * 2;
+      const src = document.createElement('canvas');
+      src.width = src.height = S;
+      const sg = src.getContext('2d')!;
+      sg.drawImage(img, pad, pad, D, D);
+      const px = sg.getImageData(0, 0, S, S);
+      const d = px.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const dark = (1 - (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255) * (d[i + 3] / 255);
+        d[i] = d[i + 1] = d[i + 2] = 0;
+        d[i + 3] = Math.round(dark * 255);
+      }
+      sg.putImageData(px, 0, 0);
+      // and a fine burnt ring where the disc ends
+      sg.strokeStyle = '#000';
+      sg.lineWidth = S * 0.012;
+      sg.beginPath();
+      sg.arc(S / 2, S / 2, D / 2 - sg.lineWidth / 2, 0, Math.PI * 2);
+      sg.stroke();
+      // scorch: burnt brown, with a soft darker halo where the heat spread into the grain
+      const g = color.getContext('2d')!;
+      g.filter = 'blur(5px)';
+      g.globalAlpha = 0.3;
+      g.drawImage(src, 0, 0);
+      g.filter = 'none';
+      g.globalAlpha = 1;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#3a1f0e';
+      g.fillRect(0, 0, S, S);
+      // the burnt-in depth: white wood, the burned parts a little lower (soft walls to the cut)
+      const h = height.getContext('2d')!;
+      h.fillStyle = '#fff';
+      h.fillRect(0, 0, S, S);
+      h.filter = 'blur(2px)';
+      h.drawImage(src, 0, 0);
+      map.needsUpdate = true;
+      bump.needsUpdate = true;
+    };
+    img.src = '/logo.svg';
+    const size = 0.1;
+    const mark = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.5, transparent: true, roughness: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    );
+    mark.rotation.x = -Math.PI / 2;
+    mark.rotation.z = 0.08; // set in by hand, not quite square to the edge
+    mark.position.set(-0.86, 0.0006, 0.4);
+    mark.receiveShadow = true;
+    root.add(mark);
+  }
 
   // ── the stool and the basket he sleeps in (like the photo) ──
   const stool = new THREE.Group();
