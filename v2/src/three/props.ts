@@ -113,8 +113,8 @@ export function buildDesk(M: Materials, aniso: number) {
   for (const [x, z] of [[-0.96, -0.46], [0.96, -0.46], [-0.96, 0.46], [0.96, 0.46]]) block(0.05, 0.72, 0.05, M.desk, x, -0.76, z, 0.004, false);
   // the site's logo, burned into the desk's front-left corner (where he lands from his basket). Painted straight into
   // the desk's own wood texture, so it is the surface: no sheet on top to float. It darkens the wood (multiply), so
-  // the grain carries through. The logo is a black disc under a white shape: what's dark (the R) is what's burned,
-  // dark on light like on screen, with a fine burnt ring where the disc ends
+  // the grain carries through. The logo is a black disc under a white shape: the white is what's burned, so the
+  // disc is scorched dark and the R stands out in the bare wood
   {
     const wood = M.desk.map!;
     const canvas = wood.image as HTMLCanvasElement;
@@ -128,16 +128,12 @@ export function buildDesk(M: Materials, aniso: number) {
       const px = sg.getImageData(0, 0, S, S);
       const d = px.data;
       for (let i = 0; i < d.length; i += 4) {
-        const dark = (1 - (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255) * (d[i + 3] / 255);
+        // what's white in the logo is burned: the disc goes dark and the R is left in bare wood
+        const burn = ((d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255) * (d[i + 3] / 255);
         d[i] = d[i + 1] = d[i + 2] = 0;
-        d[i + 3] = Math.round(dark * 255);
+        d[i + 3] = Math.round(burn * 255);
       }
       sg.putImageData(px, 0, 0);
-      sg.strokeStyle = '#000';
-      sg.lineWidth = S * 0.012;
-      sg.beginPath();
-      sg.arc(S / 2, S / 2, S / 2 - sg.lineWidth / 2, 0, Math.PI * 2);
-      sg.stroke();
       const tinted = (c: string) => {
         const t = document.createElement('canvas');
         t.width = t.height = S;
