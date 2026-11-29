@@ -859,16 +859,16 @@ export function buildDesk(M: Materials, aniso: number) {
       return m;
     };
     const wall = new THREE.Group();
-    // a row of blocks on a ledge, centred on cx; returns nothing, adds to the wall
-    const row = (text: string, size: number, cx: number, y: number, seed: number) => {
+    // a row of blocks on its own ledge, starting at x0; returns where the last block ends
+    const row = (text: string, size: number, x0: number, y: number, seed: number) => {
       const gap = size * 0.12;
       const space = size * 0.7;
       const width = [...text].reduce((w, ch) => w + (ch === ' ' ? space : size + gap), -gap);
       const ledge = new THREE.Mesh(rbox(width + size * 0.8, size * 0.22, size * 1.5, 0.003), M.shelf);
-      ledge.position.set(cx, y - size * 0.11, -0.55 + size * 0.75);
+      ledge.position.set(x0 + width / 2, y - size * 0.11, -0.55 + size * 0.75);
       ledge.castShadow = ledge.receiveShadow = true;
       wall.add(ledge);
-      let x = cx - width / 2;
+      let x = x0;
       let i = 0;
       for (const ch of text) {
         if (ch === ' ') {
@@ -888,9 +888,17 @@ export function buildDesk(M: Materials, aniso: number) {
         x += size + gap;
         i++;
       }
+      return x0 + width;
     };
-    row(name, 0.05, -1.05, 0.9, 1); // in view from the start of the tour, above the Plassey shelf
-    row(role, 0.03, -1.05, 0.8, 7); // (and clear of his head when he stands on that shelf)
+    // the name in big blocks over two lines, a staircase: the surname starts where the first name ends; the role
+    // in small blocks under the surname. All in view from the start of the tour, above the Plassey shelf (and clear
+    // of his head when he stands on it)
+    const [first, ...rest] = name.split(' ');
+    const BIG = 0.07;
+    const end = row(first, BIG, -1.6, 0.87, 1); // its top is the highest the opening view shows
+    const surnameAt = end + BIG * 0.12;
+    row(rest.join(' '), BIG, surnameAt, 0.775, 4);
+    row(role, 0.03, surnameAt, 0.7, 7); // its ledge just clears his head on the Plassey shelf (0.56 + 0.11)
     root.add(wall);
   }
 
