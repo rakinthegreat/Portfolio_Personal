@@ -812,7 +812,7 @@ export function buildDesk(M: Materials, aniso: number) {
     const role = (content.person.resume?.title ?? 'Software Engineer').replace(/[\[\]]/g, '').trim().toUpperCase();
     // one atlas of the letters needed, each cell a block face: pale wood, a little grain, the letter inked on
     const letters = [...new Set((name + role).replace(/\s/g, ''))];
-    const CELL = 192;
+    const CELL = 256;
     const atlas = document.createElement('canvas');
     atlas.width = CELL * letters.length;
     atlas.height = CELL;
@@ -848,13 +848,21 @@ export function buildDesk(M: Materials, aniso: number) {
     paint();
     void document.fonts.load(`700 64px 'Space Grotesk'`).then(paint, () => {});
     const faceOf = new Map<string, THREE.MeshStandardMaterial>();
+    const sharpenMap = (sh: { fragmentShader: string }) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.25 )'));
+    };
     const face = (ch: string) => {
       let m = faceOf.get(ch);
       if (!m) {
         const t = atlasTex.clone(); // shares the one image: one upload
         t.repeat.set(1 / letters.length, 1);
         t.offset.set(letters.indexOf(ch) / letters.length, 0);
-        faceOf.set(ch, (m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 })));
+        m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 });
+        // read a sharper mip level than the GPU would pick: the letters stay crisp from across the room (at worst a
+        // touch of sparkle, never mush)
+        m.onBeforeCompile = sharpenMap;
+        m.customProgramCacheKey = () => 'sharp-map';
+        faceOf.set(ch, m);
       }
       return m;
     };
@@ -924,7 +932,8 @@ export function buildDesk(M: Materials, aniso: number) {
     const end = row(first, BIG, X0, 0.87, 0.12, 1);
     const surnameAt = end + gapOf(BIG);
     const end2 = row(surname, BIG, surnameAt, 0.775, 0.12, 4);
-    tiles(role, 0.03, (X0 + end2) / 2 - widthOf(role, 0.03) / 2, 0.665); // low enough to show under the plank above
+    // big enough to read from the start of the tour; low enough to show under the plank above
+    tiles(role, 0.034, (X0 + end2) / 2 - widthOf(role, 0.034) / 2, 0.66);
     root.add(wall);
   }
 
