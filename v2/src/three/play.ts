@@ -306,6 +306,9 @@ export class Play {
 
   exit() {
     if (!this.active) return;
+    // his thought cloud goes with the game: the camera swings back to the tour, where it would sit over the page
+    this.thoughtEl.classList.remove('on');
+    this.thoughtT = 0;
     this.dropCarried();
     this.pick = null;
     this.act = null;
@@ -370,7 +373,6 @@ export class Play {
       this.inBasket = false;
       this.startLeap(this.cat.root.position.clone(), this.landing.clone(), 'play', 0);
     } else if ((this.basketT += dt) > 6) {
-      this.think('Zzz…');
       this.exit(); // in the basket: he curls up and sleeps right there
     }
     this.jumpQueued = false;
