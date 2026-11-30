@@ -619,6 +619,14 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 .tour .tour-caption .btn-solid { background: linear-gradient(180deg, #f2b866, #d98f3c); color: #2b1a0c; box-shadow: 0 2px 0 #8a5520, inset 0 1px 0 rgba(255, 240, 210, 0.6); }
 .tour .tour-caption .tour-stats { color: #f4e6cc; }
 .tour .play-help { padding: 8px 16px; color: #f4e6cc; }
+/* playing, with a keyboard: the caption sits up clear of the key strip along the bottom; in a short window it keeps
+   just its number, title and buttons, so it (and the action hint above it) still fit */
+.playing .tour-caption { bottom: 64px; }
+@media (max-height: 860px) {
+  .playing .tour-caption { padding: 14px 18px; }
+  .playing .tour-caption p:not(.cap-num) { display: none; }
+  .playing .tour-caption h2 { margin: 2px 0 10px; font-size: 24px; }
+}
 .tour .play-stats p { color: #e6d2b0; }
 .tour .play-stats b, .tour .play-word { color: #fbeed6; }
 .tour .play-toast { font-family: 'Patrick Hand', var(--sans); font-weight: 400; font-size: 20px; padding: 10px 20px; }

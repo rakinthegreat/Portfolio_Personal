@@ -1553,8 +1553,9 @@ export async function mount(tour: HTMLElement) {
       // sit just above whichever caption is showing (they share the bottom-left corner)
       const cap = captions.querySelector<HTMLElement>('.tour-caption.on');
       const shown = cap && getComputedStyle(cap).opacity !== '0';
-      if (shown && cap.offsetTop < sticky.clientHeight / 2) {
-        // the caption is up top (phones, playing): the hint goes just under it
+      if (shown && play.active && touchOnly) {
+        // the caption is up top (phones, playing): the hint goes just under it (elsewhere it's always above it,
+        // however tall the caption: under it would run off the bottom of a short window)
         hintEl.style.top = `${cap.offsetTop + cap.offsetHeight + 10}px`;
         hintEl.style.bottom = 'auto';
       } else {
