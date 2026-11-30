@@ -454,13 +454,15 @@ export async function mount(tour: HTMLElement) {
   const GATE_POS = new THREE.Vector3(-1.05, 0.08, 0.85);
   /** The desk photo's set-up: the lens, where he sits, where the name blocks stand (tunable under ?debug) */
   const PHOTO_SET = {
-    fov: 60,
-    pos: [-1.28, 0.56, 0.9] as [number, number, number],
-    look: [-0.24, -0.04, -0.14] as [number, number, number],
-    spot: [-0.8, 0, 0.3] as [number, number, number],
-    /** the name blocks: along the front edge, just to his right (from the lens) */
-    blocks: [-0.58, 0, 0.37] as [number, number, number],
-    fitW: 0.3,
+    fov: 52,
+    // from just off the desk's front-left corner, up high: the floor stays out of the frame, and the lamp stands
+    // beside him rather than in front of him
+    pos: [-0.95, 0.65, 0.85] as [number, number, number],
+    look: [-0.42, -0.08, -0.25] as [number, number, number],
+    spot: [-0.78, 0, 0.27] as [number, number, number],
+    /** the name blocks: just to his right (from the lens), where he's turned to look */
+    blocks: [-0.645, 0, 0.285] as [number, number, number],
+    fitW: 0.26,
   };
   let PORTRAIT_TILT = 0.1; // how far up phones' opening shot looks (m, at the look point)
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
@@ -1982,7 +1984,7 @@ export async function mount(tour: HTMLElement) {
     const sizeFor = (rows: string[]) => Math.min(0.042, FIT_W / (Math.max(...rows.map((r) => r.length)) * step));
     let rows = [who];
     const sp = who.indexOf(' ');
-    if (sp > 0 && sizeFor(rows) < 0.034) {
+    if (sp > 0 && sizeFor(rows) < 0.042) { // two words that don't fit full size on one row: stack them
       // the split that keeps the longer row shortest
       const words = who.split(' ');
       let best = rows;
