@@ -662,23 +662,24 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 /* phones' opening shot: the name on the wall as HTML tiles (crisp, clear of the watercolour), pinned by mount.ts
    to where the sign stands in, in proportion to the real one: 7 cm blocks, planks 9.5 cm apart, the role in 3.4 cm
    tiles under the two */
-.wall-sign { position: absolute; left: 0; top: 0; z-index: 2; margin: 0; pointer-events: none; transform-origin: 0 0; }
+/* in the scene's tone: amber tiles with the paint's dark outline, on dark planks, a touch softened and dimmed */
+.wall-sign { position: absolute; left: 0; top: 0; z-index: 2; margin: 0; pointer-events: none; transform-origin: 0 0; filter: saturate(0.95) brightness(0.93) blur(0.2px); }
 /* shown / hidden by mount.ts, only while the camera has them out of view (so the swap is never seen) */
 .wall-sign, .wall-printer { visibility: hidden; }
 .wall-sign.on, .wall-printer.on { visibility: visible; }
 .wall-sign p { display: flex; margin: 0; }
-.ws-row { gap: 2.6px; width: max-content; padding: 0 9px 3px; margin-left: -9px; background: linear-gradient(#0000 calc(100% - 4px), #b07a45 calc(100% - 4px)); filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35)); }
+.ws-row { gap: 2.6px; width: max-content; padding: 0 9px 3px; margin-left: -9px; background: linear-gradient(#0000 calc(100% - 4px), #5a391c calc(100% - 4px)); filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); }
 .ws-row + .ws-row { margin-top: 5px; }
 .ws-row b, .ws-role b {
   display: grid; place-items: center; flex: none;
   width: 22px; height: 22px; border-radius: 2px;
-  background: linear-gradient(160deg, #ecd0a2, #d9b47e); box-shadow: inset 0 0 0 1.5px rgba(90, 55, 25, 0.35), 0 1px 0 rgba(60, 35, 15, 0.5);
-  color: #2b1a0e; font: 700 13.5px/1 'Space Grotesk', system-ui, sans-serif;
+  background: linear-gradient(160deg, #eeaa5c, #d98c3f); box-shadow: 0 0 0 1px #2a190c, inset 0 1px 0 rgba(255, 225, 180, 0.35);
+  color: #22140a; font: 700 13.5px/1 'Space Grotesk', system-ui, sans-serif;
 }
 .ws-row b:nth-child(odd) { transform: rotate(-2deg); }
 .ws-row b:nth-child(3n) { transform: rotate(2.5deg); }
 .wall-sign .ws-role { justify-content: center; gap: 1.3px; margin-top: 14px; } /* (.wall-sign p would win otherwise) */
-.ws-role b { width: 10.7px; height: 10.7px; font-size: 6.6px; border-radius: 1px; box-shadow: inset 0 0 0 0.8px rgba(90, 55, 25, 0.35); }
+.ws-role b { width: 10.7px; height: 10.7px; font-size: 6.6px; border-radius: 1px; box-shadow: 0 0 0 0.7px #2a190c; }
 .ws-gap { width: 7.5px; flex: none; }
 .ws-row .ws-gap { width: 15px; }
 
@@ -692,16 +693,16 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 }
 .wp-body {
   position: absolute; left: 0; top: 0; z-index: 1; width: 100px; height: 116px; display: flex; flex-direction: column; align-items: center;
-  padding-top: 30px; box-sizing: border-box; border-radius: 10px;
-  /* the pinboard's cork (as it shows in the lamp light), in its light-wood frame */
+  padding-top: 30px; box-sizing: border-box; border-radius: 4px;
+  /* the pinboard's cork (as it shows in the lamp light), in its dark wood frame with the paint's dark outline */
   background:
     radial-gradient(circle at 20% 30%, rgba(90, 40, 10, 0.35) 0 1px, transparent 1.5px) 0 0 / 7px 6px,
     radial-gradient(circle at 70% 60%, rgba(255, 210, 160, 0.25) 0 1px, transparent 1.5px) 0 0 / 9px 8px,
     linear-gradient(180deg, #d47f42, #c97135 55%, #b5612b);
-  box-shadow: inset 0 0 0 4px #d8b98d, inset 0 0 0 5px rgba(90, 55, 25, 0.35), inset 0 1px 0 6px rgba(255, 245, 225, 0.2), 0 6px 14px rgba(20, 8, 0, 0.5), 0 0 0 1px #8a5f36;
+  box-shadow: inset 0 0 0 4px #6e3d1c, inset 0 0 0 5px rgba(20, 10, 4, 0.6), 0 0 0 1.3px #22140a, 0 6px 14px rgba(20, 8, 0, 0.5);
   color: #3a2616;
 }
-.wp-body b, .wp-body small { padding: 0 8px; background: #f6ead2; box-shadow: 0 1px 0 rgba(90, 55, 25, 0.35); }
+.wp-body b, .wp-body small { padding: 0 8px; background: #eadcc2; box-shadow: 0 1px 0 rgba(90, 55, 25, 0.35); }
 .wp-body b { padding-top: 3px; border-radius: 3px 3px 0 0; font: 700 13px var(--mono); letter-spacing: 2px; }
 .wp-body small { padding-bottom: 3px; border-radius: 0 0 3px 3px; font: 400 9px var(--mono); letter-spacing: 0.5px; color: #7a5a3a; }
 .wp-slot { position: absolute; left: 12px; right: 12px; bottom: 11px; height: 6px; border-radius: 3px; background: #2a1a0e; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 240, 210, 0.4); }
