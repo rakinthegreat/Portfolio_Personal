@@ -18,14 +18,25 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [
         {
           "type": "host",
           "value": "(?:www\\.)?rakin-talukder\\.me"
         }
       ],
-      "destination": "https://rakin-talukder.com/:path*?from=me",
+      "destination": "https://rakin-talukder.com/?from=me",
+      "permanent": true
+    },
+    {
+      "source": "/:path+",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?rakin-talukder\\.me"
+        }
+      ],
+      "destination": "https://rakin-talukder.com/:path+?from=me",
       "permanent": true
     }
   ]
