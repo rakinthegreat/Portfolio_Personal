@@ -341,3 +341,22 @@ export function openResume(then?: 'pdf' | 'png') {
   if (then === 'pdf') void downloadPdf();
   if (then === 'png') void downloadPng();
 }
+
+/** The /resume page: the same A4 page as the popup, drawn into `host` at its width (up to the popup's 760 px) and
+ *  redrawn when that changes. `fallback` (the page's HTML résumé) goes inside the canvas as its text: screen readers
+ *  and search engines read it, nobody sees it */
+export function mountResumePage(host: HTMLElement, fallback: HTMLElement | null) {
+  let lastW = 0;
+  const render = async () => {
+    await loadFonts();
+    const cssW = Math.min(host.clientWidth, 760);
+    if (!cssW || cssW === lastW) return;
+    lastW = cssW;
+    const { canvas } = draw((cssW * Math.min(devicePixelRatio, 2.5)) / W);
+    canvas.style.width = `${cssW}px`;
+    if (fallback) canvas.append(fallback);
+    host.replaceChildren(canvas);
+  };
+  new ResizeObserver(() => void render()).observe(host);
+  return render();
+}

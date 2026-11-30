@@ -305,7 +305,7 @@ export function renderResume(c: Content): string {
   const p = c.person;
   const r = p.resume;
   return `
-  <div class="cv-actions"><a href="/">← Back to the portfolio</a><button type="button" data-print>Download PDF</button></div>
+  <div class="cv-actions"><a href="/">← Back to the portfolio</a><span><button type="button" data-png>PNG</button><button type="button" data-pdf>Download PDF</button></span></div>
   <article class="cv">
     <header class="cv-top">
       <h1>${esc(p.fullName)}.</h1>
