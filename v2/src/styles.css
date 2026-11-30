@@ -706,8 +706,9 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 .wp-body b { padding-top: 3px; border-radius: 3px 3px 0 0; font: 700 13px var(--mono); letter-spacing: 2px; }
 .wp-body small { padding-bottom: 3px; border-radius: 0 0 3px 3px; font: 400 9px var(--mono); letter-spacing: 0.5px; color: #7a5a3a; }
 .wp-slot { position: absolute; left: 12px; right: 12px; bottom: 11px; height: 6px; border-radius: 3px; background: #2a1a0e; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 240, 210, 0.4); }
-/* the page comes out of the slot: a window starting at the slot, the sheet pushed down through it */
-.wp-paper { position: absolute; left: 20px; top: 107px; width: 60px; height: 86px; overflow: hidden; perspective: 160px; }
+/* the page comes out of the slot: a window starting halfway down the slot (its upper edge stays a dark line above
+   the page) and drawn over the printer's front, so the sheet feeds out of the hole and hangs down over the lip */
+.wp-paper { position: absolute; z-index: 2; left: 20px; top: 102px; width: 60px; height: 91px; overflow: hidden; perspective: 160px; }
 /* the real résumé page (mount.ts sets it), A4 */
 .wp-sheet {
   position: absolute; left: 0; top: 0; width: 60px; height: 85px;
