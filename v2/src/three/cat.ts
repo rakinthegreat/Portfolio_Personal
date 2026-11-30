@@ -7,6 +7,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/** The layer the paint filter leaves alone (TEXT_LAYER in props.ts) */
+const PHOTO_CRISP_LAYER = 1;
+
 const ROLL_ANG = Math.PI * 0.6; // belly-up roll: over onto his side, belly to you
 const ROLL_Y = -0.068; // how far the body settles once he's over
 const ROLL_NECK = -0.8;
@@ -219,6 +222,7 @@ export class Cat {
   private legs: Leg[] = [];
   private ears: THREE.Group[] = [];
   private eyes: THREE.Group[] = [];
+  private nose!: THREE.Mesh;
   private mouth!: THREE.Mesh;
   /** Where something held in his mouth sits, in world space. */
   mouthWorld(target: THREE.Vector3) {
@@ -433,6 +437,7 @@ export class Cat {
     nose.scale.set(0.0062, 0.0042, 0.004);
     nose.position.copy(c).add(v(0, -0.009, 0.056));
     head.add(nose);
+    this.nose = nose;
     this.mouth = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({ color: 0x3a1f22, roughness: 0.7 }));
     this.mouth.scale.set(0.008, 0.001, 0.004);
     this.mouth.position.copy(c).add(v(0, -0.024, 0.048));
@@ -513,7 +518,16 @@ export class Cat {
     Object.assign(this.pose, { tuck: 0, curl: 0, roll: 0, walk: 0, air: 0, hiss: 0, awake: 1, sit: 1, lie: 0, groom: 0, stretch: 0, land: 0, scratch: 0, bend: 0 });
     [this.state, this.idle, this.airborne, this.bend, this.autonomous, this.idleT, this.actT] = ['idle', 'sit', false, 0, true, 3, 0];
     this.update(0, t); // dt 0: the pose stays exactly as set, the bones follow it
+    // eyes open, and his eyes and nose kept out of the paint (like the desk's lettering): at photo size they're a few
+    // pixels across, and the watercolour would smear them into his fur
+    const blink = this.eyes.map((e) => e.scale.y);
+    this.eyes.forEach((e) => (e.scale.y = 1));
+    const face: THREE.Object3D[] = [this.nose];
+    this.eyes.forEach((e) => e.traverse((o) => (o as THREE.Mesh).isMesh && face.push(o)));
+    face.forEach((o) => o.layers.enable(PHOTO_CRISP_LAYER));
     return () => {
+      face.forEach((o) => o.layers.disable(PHOTO_CRISP_LAYER));
+      this.eyes.forEach((e, i) => (e.scale.y = blink[i]));
       Object.assign(this.pose, pose);
       [this.state, this.idle, this.airborne, this.bend, this.autonomous, this.idleT, this.actT] = [keep.state, keep.idle, keep.airborne, keep.bend, keep.auto, keep.idleT, keep.actT];
       this.update(0, t);

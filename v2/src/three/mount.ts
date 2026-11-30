@@ -459,12 +459,12 @@ export async function mount(tour: HTMLElement) {
     // beside him rather than in front of him
     pos: [-0.95, 0.65, 0.85] as [number, number, number],
     look: [-0.42, -0.08, -0.25] as [number, number, number],
-    spot: [-0.626, 0, 0.114] as [number, number, number],
+    spot: [-0.44, 0, 0.0] as [number, number, number],
     /** the name blocks: just in front of him (toward the lens), so he sits behind them, looking out over his name */
-    blocks: [-0.69, 0, 0.295] as [number, number, number],
+    blocks: [-0.5, 0, 0.11] as [number, number, number],
     /** where he looks: the desk's front-left corner (x, z), so he's three-quarters on to the lens behind his blocks */
     face: [-1, 0.5] as [number, number],
-    /** the lamp isn't in the shot, and its light is turned down to this (his white coat burns out under it) */
+    /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
     lampDim: 0.2,
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
@@ -1984,9 +1984,7 @@ export async function mount(tour: HTMLElement) {
         cleared.push(k.mesh);
       }
     }
-    // no lamp in the shot (its stand, shade and beam hidden), and its light turned down
-    const lampParts = (desk.lampLight.parent?.children ?? []).filter((o) => !(o as THREE.Light).isLight && o !== desk.lampLight.target && o.visible);
-    lampParts.forEach((o) => (o.visible = false));
+    // the lamp's light turned down for the shot (his white coat burns out under it)
     const lampWas = [desk.lampLight.intensity, desk.lampGlow.intensity];
     desk.lampLight.intensity *= PHOTO_SET.lampDim;
     desk.lampGlow.intensity *= PHOTO_SET.lampDim;
@@ -2094,7 +2092,6 @@ export async function mount(tour: HTMLElement) {
       scene.remove(blocks);
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
       if (sony) sony.visible = sonyVis;
-      lampParts.forEach((o) => (o.visible = true));
       [desk.lampLight.intensity, desk.lampGlow.intensity] = lampWas;
       if (burn) {
         scene.remove(burn);
