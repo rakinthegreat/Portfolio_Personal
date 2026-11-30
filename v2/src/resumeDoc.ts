@@ -232,7 +232,7 @@ function buildPdf(jpeg: Uint8Array, pxW: number, pxH: number, runs: Run[]) {
   obj(6, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
   const cs = enc(stream);
   obj(7, [enc(`<< /Length ${cs.length} >>\nstream\n`), cs, enc('\nendstream')]);
-  obj(8, `<< /Title (${pdfStr(`Resume - ${content.person.fullName}`)}) /Producer (rakin-talukder.me) >>`);
+  obj(8, `<< /Title (${pdfStr(`Resume - ${content.person.fullName}`)}) /Producer (rakin-talukder.com) >>`);
   const xref = len;
   let x = `xref\n0 9\n0000000000 65535 f \n`;
   for (let i = 1; i <= 8; i++) x += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;

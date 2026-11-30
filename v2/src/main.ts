@@ -188,3 +188,34 @@ if (soundBtn) {
   });
 }
 
+
+// The site moved from rakin-talukder.me to rakin-talukder.com (Nov 2026; the old one redirects here until mid-2027):
+// once per visitor, after the loading screen, a small note so they update their bookmarks
+(() => {
+  if (Date.now() > Date.UTC(2027, 6, 1)) return;
+  try {
+    if (localStorage.getItem('domain-note')) return;
+  } catch {
+    return;
+  }
+  const show = () => {
+    const el = document.createElement('div');
+    el.className = 'domain-toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span>New address: <b>rakin-talukder.com</b>. The old .me link will stop working mid-2027, so update your bookmarks.</span><button type="button" aria-label="Dismiss">✕</button>`;
+    document.body.append(el);
+    const hide = () => {
+      el.classList.remove('on');
+      setTimeout(() => el.remove(), 400);
+    };
+    el.querySelector('button')!.addEventListener('click', hide);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    setTimeout(hide, 12000);
+    try {
+      localStorage.setItem('domain-note', '1');
+    } catch { /* ignore */ }
+  };
+  // wait for the loading screen to clear
+  const wait = () => (root.classList.contains('booting') ? setTimeout(wait, 400) : setTimeout(show, 1200));
+  wait();
+})();

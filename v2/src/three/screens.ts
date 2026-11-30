@@ -86,7 +86,7 @@ export class Screens {
         <button class="browser-tab" role="tab" aria-selected="false" data-tab="${MORE}"><kbd class="tk">2</kbd>More Projects</button>
         ${web.map((p, i) => `<button class="browser-tab" role="tab" aria-selected="false" data-tab="${esc(p.name)}"><kbd class="tk">${i + 3}</kbd>${esc(p.name)}</button>`).join('')}
       </div>
-      <div class="browser-bar"><button class="browser-nav" type="button" data-back aria-label="Back to Projects">◀</button><button class="browser-nav" type="button" data-reload aria-label="Reload">⟳</button><span class="browser-url" data-url>rakin-talukder.me/projects</span></div>
+      <div class="browser-bar"><button class="browser-nav" type="button" data-back aria-label="Back to Projects">◀</button><button class="browser-nav" type="button" data-reload aria-label="Reload">⟳</button><span class="browser-url" data-url>rakin-talukder.com/projects</span></div>
       <div class="browser-body" data-body></div>
       </div>
       <div class="taskbar" aria-hidden="true">
@@ -186,11 +186,11 @@ export class Screens {
     if (home) home.hidden = !!name;
     if (more) more.hidden = name !== MORE;
     if (!name) {
-      this.laptopUrl.textContent = 'rakin-talukder.me/projects';
+      this.laptopUrl.textContent = 'rakin-talukder.com/projects';
       return;
     }
     if (name === MORE) {
-      this.laptopUrl.textContent = 'rakin-talukder.me/projects/more';
+      this.laptopUrl.textContent = 'rakin-talukder.com/projects/more';
       return;
     }
     const p = projects.find((x) => x.name === name)!;

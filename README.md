@@ -1,6 +1,6 @@
 # Rakin Talukder · Portfolio
 
-Live at **[www.rakin-talukder.me](https://www.rakin-talukder.me)**.
+Live at **[www.rakin-talukder.com](https://www.rakin-talukder.com)**.
 
 | Folder | What |
 |---|---|

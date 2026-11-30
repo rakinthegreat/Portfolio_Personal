@@ -732,3 +732,11 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 .photo-flash { position: absolute; inset: 0; z-index: 30; background: #fff; opacity: 0; pointer-events: none; }
 .photo-flash.on { animation: photo-flash 0.6s ease-out; }
 @keyframes photo-flash { 0%, 15% { opacity: 1; } 100% { opacity: 0; } }
+
+/* the "we moved to .com" note: once per visitor, bottom centre, over everything */
+.domain-toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 1100; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px 12px 12px 18px; background: #1a120a; color: #f4e6cc; border: 1px solid rgba(244, 230, 204, 0.3); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font: 400 14px/1.45 var(--sans); transform: translate(-50%, 16px); opacity: 0; transition: opacity 0.35s, transform 0.35s; }
+.domain-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.domain-toast b { color: #ffb86b; }
+.domain-toast button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(244, 230, 204, 0.1); color: inherit; font: inherit; cursor: pointer; }
+.domain-toast button:hover { background: rgba(244, 230, 204, 0.2); }
+@media (prefers-reduced-motion: reduce) { .domain-toast { transition: none; } }

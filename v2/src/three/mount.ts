@@ -1840,7 +1840,7 @@ export async function mount(tour: HTMLElement) {
   // cleared from the spot, the shot taken, and everything put back before the next frame is drawn
   const PHOTO_W = 1080;
   const PHOTO_H = 1920;
-  const PHOTO_LINE = "I explored Rakin's desk at rakin-talukder.me";
+  const PHOTO_LINE = "I explored Rakin's desk at rakin-talukder.com";
   const keepKeys = (el: HTMLElement) => el.addEventListener('keydown', (e) => e.stopPropagation()); // not his WASD / Esc
   const nameDlg = document.createElement('dialog');
   nameDlg.className = 'photo-dlg';
@@ -1921,7 +1921,7 @@ export async function mount(tour: HTMLElement) {
     g.font = '600 20px system-ui, sans-serif';
     g.fillText('Live Projects', 52, 57);
     g.font = '18px system-ui, sans-serif';
-    g.fillText('rakin-talukder.me/projects', 52, 100);
+    g.fillText('rakin-talukder.com/projects', 52, 100);
     g.fillStyle = '#111';
     g.font = '700 54px system-ui, sans-serif';
     g.fillText('Live Projects', 70, 200);

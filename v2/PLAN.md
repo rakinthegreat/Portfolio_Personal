@@ -62,7 +62,7 @@ Plus a **Lite page** (plain HTML, same content, Léo-style typography) auto-serv
 - **Audio**: off by default; tiny SFX only (purr, keycap click, pour). Optional music must be royalty-free/own.
 - **Live server stats**: small read-only JSON endpoint on the Pavilion (uptime, container count, load) exposed via Cloudflare Tunnel, cached; nothing sensitive. Offline fallback: "Server's napping — so is the cat."
 - **Content**: single `content.json` (migrated from `lib/data/portfolio_data.dart`), drives 3D labels, cards, Lite page and résumé PDF.
-- **Deploy**: Vercel, same domain (rakin-talukder.me).
+- **Deploy**: Vercel, same domain (rakin-talukder.com (moved from .me in Nov 2026; .me redirects until mid-2027)).
 
 ## 7. Performance budget
 

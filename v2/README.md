@@ -34,10 +34,10 @@ Add `?debug` to the URL to expose `window.__desk` (cat, play, camera, screens, d
 
 ## Live server stats (optional)
 
-1. On the HP Pavilion: `python3 server/stats.py --port 8787 --origin https://rakin-talukder.me`
+1. On the HP Pavilion: `python3 server/stats.py --port 8787 --origin https://rakin-talukder.com`
    (stdlib only; exposes uptime, running container count and 1-minute load, nothing else).
 2. Route a hostname to it through the existing Cloudflare Tunnel (example config in the script's docstring).
-3. Build with `VITE_SERVER_STATS_URL=https://stats.rakin-talukder.me/stats` (in Vercel: Project → Settings → Environment Variables).
+3. Build with `VITE_SERVER_STATS_URL=https://stats.rakin-talukder.com/stats` (in Vercel: Project → Settings → Environment Variables).
 
 Without it, the server stop says the server is napping.
 

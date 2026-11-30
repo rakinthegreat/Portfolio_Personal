@@ -5,15 +5,15 @@ Serves GET /stats as JSON: uptime, running Docker container count, 1-minute load
 Nothing else is exposed: no container names, no IPs, no paths.
 
 Run it on the server (stdlib only, Python 3.8+):
-    python3 stats.py --port 8787 --origin https://rakin-talukder.me
+    python3 stats.py --port 8787 --origin https://rakin-talukder.com
 
 Then expose it through the existing Cloudflare Tunnel, e.g. in ~/.cloudflared/config.yml:
     ingress:
-      - hostname: stats.rakin-talukder.me
+      - hostname: stats.rakin-talukder.com
         service: http://localhost:8787
       - service: http_status:404
 
-and build the site with VITE_SERVER_STATS_URL=https://stats.rakin-talukder.me/stats
+and build the site with VITE_SERVER_STATS_URL=https://stats.rakin-talukder.com/stats
 """
 import argparse
 import json
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--origin", default="*", help="allowed CORS origin, e.g. https://rakin-talukder.me")
+    ap.add_argument("--origin", default="*", help="allowed CORS origin, e.g. https://rakin-talukder.com")
     a = ap.parse_args()
     Handler.origin = a.origin
     print(f"stats on http://{a.host}:{a.port}/stats (CORS: {a.origin})")
