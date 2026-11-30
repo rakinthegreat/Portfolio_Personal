@@ -459,9 +459,9 @@ export async function mount(tour: HTMLElement) {
     // beside him rather than in front of him
     pos: [-0.95, 0.65, 0.85] as [number, number, number],
     look: [-0.42, -0.08, -0.25] as [number, number, number],
-    spot: [-0.78, 0, 0.27] as [number, number, number],
-    /** the name blocks: just to his right (from the lens), where he's turned to look */
-    blocks: [-0.645, 0, 0.285] as [number, number, number],
+    spot: [-0.75, 0, 0.215] as [number, number, number],
+    /** the name blocks: just in front of him (toward the lens), so he sits behind them, looking out over his name */
+    blocks: [-0.77, 0, 0.295] as [number, number, number],
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -1968,7 +1968,7 @@ export async function mount(tour: HTMLElement) {
     const was = { pos: cat.root.position.clone(), rot: cat.root.rotation.y, vis: cat.root.visible };
     cat.root.position.copy(SPOT);
     const BLK = new THREE.Vector3(...PHOTO_SET.blocks);
-    cat.root.rotation.y = Math.atan2(BLK.x - SPOT.x, BLK.z - SPOT.z); // side on to the lens, looking at his blocks
+    cat.root.rotation.y = Math.atan2(BLK.x - SPOT.x, BLK.z - SPOT.z); // facing out over his blocks (toward the lens)
     cat.root.visible = true;
     const unsit = cat.sitForPhoto(performance.now() / 1000);
     const cleared: THREE.Object3D[] = [];
