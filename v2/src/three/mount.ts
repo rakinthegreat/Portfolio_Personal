@@ -459,11 +459,11 @@ export async function mount(tour: HTMLElement) {
     // beside him rather than in front of him
     pos: [-0.95, 0.65, 0.85] as [number, number, number],
     look: [-0.42, -0.08, -0.25] as [number, number, number],
-    spot: [-0.67, 0, 0.215] as [number, number, number],
+    spot: [-0.646, 0, 0.16] as [number, number, number],
     /** the name blocks: just in front of him (toward the lens), so he sits behind them, looking out over his name */
     blocks: [-0.69, 0, 0.295] as [number, number, number],
     /** which way he faces, turned from looking at the lens (radians): side on, behind his blocks */
-    turn: Math.PI / 2, // facing right, into the desk; tail toward the lamp
+    turn: -Math.PI / 2, // facing left, toward the lamp
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
