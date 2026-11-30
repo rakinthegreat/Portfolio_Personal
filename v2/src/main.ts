@@ -189,15 +189,13 @@ if (soundBtn) {
 }
 
 
-// The site moved from rakin-talukder.me to rakin-talukder.com (Nov 2026; the old one redirects here until mid-2027):
-// once per visitor, after the loading screen, a small note so they update their bookmarks
+// The site moved from rakin-talukder.me to rakin-talukder.com (Nov 2026). The old domain redirects here with
+// ?from=me (vercel.json): only those visitors get a small note, after the loading screen, to update their bookmarks
 (() => {
-  if (Date.now() > Date.UTC(2027, 6, 1)) return;
-  try {
-    if (localStorage.getItem('domain-note')) return;
-  } catch {
-    return;
-  }
+  const url = new URL(location.href);
+  if (url.searchParams.get('from') !== 'me') return;
+  url.searchParams.delete('from');
+  history.replaceState(history.state, '', url); // keep the address clean (and the note off a reload)
   const show = () => {
     const el = document.createElement('div');
     el.className = 'domain-toast';
@@ -211,9 +209,6 @@ if (soundBtn) {
     el.querySelector('button')!.addEventListener('click', hide);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
     setTimeout(hide, 12000);
-    try {
-      localStorage.setItem('domain-note', '1');
-    } catch { /* ignore */ }
   };
   // wait for the loading screen to clear
   const wait = () => (root.classList.contains('booting') ? setTimeout(wait, 400) : setTimeout(show, 1200));

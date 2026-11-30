@@ -1371,9 +1371,9 @@ export function buildDesk(M: Materials, aniso: number) {
     shutter.rotation.x = Math.PI / 2;
     shutter.position.set(0.028, 0, -D / 2 - 0.0008);
     cam.add(barrel, ring, glass, flash, markText(brand), shutter);
-    cam.rotation.y = -0.45;
+    cam.rotation.y = 0.25;
     shadowed(cam);
-    knock(cam, H / 2, 0.5, 0, 0.38, 'camera');
+    knock(cam, H / 2, -0.36, 0, -0.04, 'camera'); // between the Victus and the tissue box
   }
 
   return { root, props, boxes, knockables, nameSign, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };
