@@ -1901,6 +1901,7 @@ export async function mount(tour: HTMLElement) {
     nameDlg.returnValue = '';
     nameDlg.showModal();
     input.focus();
+    input.select(); // last time's name, ready to keep or type over
   };
   nameDlg.addEventListener('close', () => {
     if (nameDlg.returnValue !== 'go') return;

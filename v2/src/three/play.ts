@@ -257,6 +257,8 @@ export class Play {
       if (e.key === 'Escape' || e.key === 'e' || e.key === 'E') return this.exit();
       if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
       if (e.key === ' ' && !e.repeat) this.jumpQueued = true;
+      // (no typing either: F on the camera opens the name box and focuses it, and the same keystroke would land in it)
+      if (['f', 'F', 'g', 'G'].includes(e.key)) e.preventDefault();
       if ((e.key === 'f' || e.key === 'F') && !e.repeat) this.interact();
       if ((e.key === 'g' || e.key === 'G') && !e.repeat) this.carry();
       this.keys.add(e.key.toLowerCase());
