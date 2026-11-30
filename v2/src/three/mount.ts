@@ -459,11 +459,13 @@ export async function mount(tour: HTMLElement) {
     // beside him rather than in front of him
     pos: [-0.95, 0.65, 0.85] as [number, number, number],
     look: [-0.42, -0.08, -0.25] as [number, number, number],
-    spot: [-0.646, 0, 0.16] as [number, number, number],
+    spot: [-0.626, 0, 0.114] as [number, number, number],
     /** the name blocks: just in front of him (toward the lens), so he sits behind them, looking out over his name */
     blocks: [-0.69, 0, 0.295] as [number, number, number],
-    /** which way he faces, turned from looking at the lens (radians): side on, behind his blocks */
-    turn: -Math.PI / 2, // facing left, toward the lamp
+    /** where he looks: the desk's front-left corner (x, z), so he's three-quarters on to the lens behind his blocks */
+    face: [-1, 0.5] as [number, number],
+    /** the lamp isn't in the shot, and its light is turned down to this (his white coat burns out under it) */
+    lampDim: 0.2,
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -1970,7 +1972,7 @@ export async function mount(tour: HTMLElement) {
     const was = { pos: cat.root.position.clone(), rot: cat.root.rotation.y, vis: cat.root.visible };
     cat.root.position.copy(SPOT);
     const BLK = new THREE.Vector3(...PHOTO_SET.blocks);
-    cat.root.rotation.y = Math.atan2(pcam.position.x - SPOT.x, pcam.position.z - SPOT.z) + PHOTO_SET.turn; // side on to the lens, behind his blocks
+    cat.root.rotation.y = Math.atan2(PHOTO_SET.face[0] - SPOT.x, PHOTO_SET.face[1] - SPOT.z); // looking off to the desk's corner
     cat.root.visible = true;
     const unsit = cat.sitForPhoto(performance.now() / 1000);
     const cleared: THREE.Object3D[] = [];
@@ -1982,6 +1984,12 @@ export async function mount(tour: HTMLElement) {
         cleared.push(k.mesh);
       }
     }
+    // no lamp in the shot (its stand, shade and beam hidden), and its light turned down
+    const lampParts = (desk.lampLight.parent?.children ?? []).filter((o) => !(o as THREE.Light).isLight && o !== desk.lampLight.target && o.visible);
+    lampParts.forEach((o) => (o.visible = false));
+    const lampWas = [desk.lampLight.intensity, desk.lampGlow.intensity];
+    desk.lampLight.intensity *= PHOTO_SET.lampDim;
+    desk.lampGlow.intensity *= PHOTO_SET.lampDim;
     // the camera's taking the photo, so it isn't in it: where it lay, the logo burned into the desk shows instead
     const sony = desk.knockables.find((k) => k.name === 'camera')?.mesh;
     const sonyVis = sony?.visible ?? false;
@@ -2086,6 +2094,8 @@ export async function mount(tour: HTMLElement) {
       scene.remove(blocks);
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
       if (sony) sony.visible = sonyVis;
+      lampParts.forEach((o) => (o.visible = true));
+      [desk.lampLight.intensity, desk.lampGlow.intensity] = lampWas;
       if (burn) {
         scene.remove(burn);
         burn.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
