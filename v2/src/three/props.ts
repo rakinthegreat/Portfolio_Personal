@@ -1365,51 +1365,190 @@ export function buildDesk(M: Materials, aniso: number) {
   knock(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.008, 28), M.ledRed), 0.006, -0.12, 0, 0.42);
   knock(new THREE.Mesh(rbox(0.05, 0.012, 0.02, 0.003), M.metal), 0.008, 0.28, 0, 0.0);
   knock(new THREE.Mesh(rbox(0.045, 0.016, 0.025, 0.005), new THREE.MeshStandardMaterial({ color: 0xf2a2b0, roughness: 0.8 })), 0.009, -0.7, 0.145, -0.25);
-  // a Sony Cyber-shot DSC-W530 (93 × 52.5 × 19 mm), silver, lying on its back on the desk's front right: while
-  // playing, he can take a photo with it (or knock it off, or carry it); on the tour it's just a camera
+  // a Sony Cyber-shot DSC-W530 (93 × 52.5 × 19 mm), the black one, lying on its back between the Victus and the
+  // tissue box: while playing, he can take a photo with it (or knock it off, or carry it); on the tour it's just a
+  // camera. Brushed black front with a chrome band round its edge, SONY / Cyber-shot, the flash window up top, and
+  // the big silver bezel round the Carl Zeiss Vario-Tessar lens
   {
     const W = 0.093;
     const H = 0.019; // its thickness, lying down
     const D = 0.0525;
+    const top = H / 2;
     const cam = new THREE.Group();
-    const body = new THREE.Mesh(rbox(W, H, D, 0.006), M.pavilion);
-    cam.add(body);
-    // the lens: a stepped barrel off to the right, with its dark glass
-    const lensAt = new THREE.Vector3(0.022, H / 2, -0.004);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0135, 0.004, 40), new THREE.MeshStandardMaterial({ color: 0x9a9da2, roughness: 0.25, metalness: 0.85 }));
-    barrel.position.copy(lensAt).y += 0.002;
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0098, 0.0105, 0.0025, 36), new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.4, metalness: 0.4 }));
-    ring.position.copy(lensAt).y += 0.0048;
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.0068, 32), new THREE.MeshStandardMaterial({ color: 0x0c1220, roughness: 0.05, metalness: 0.6 }));
-    glass.rotation.x = -Math.PI / 2;
-    glass.position.copy(lensAt).y += 0.0062;
-    // the flash window, top left, and the brand
-    const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.011, 0.006), new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.15, emissive: 0x332f26 }));
-    flash.rotation.x = -Math.PI / 2;
-    flash.position.set(-0.03, H / 2 + 0.0004, -0.017);
-    const label = document.createElement('canvas');
-    label.width = 512;
-    label.height = 128;
+    const black = new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.38, metalness: 0.5 });
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xd3d6db, roughness: 0.18, metalness: 0.85 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb7bbc1, roughness: 0.3, metalness: 0.8 });
+    cam.add(new THREE.Mesh(rbox(W, H, D, 0.006), black));
+    // the chrome band, all the way round, just behind the front face
+    const band = new THREE.Mesh(rbox(W + 0.0006, 0.0028, D + 0.0006, 0.0062), chrome);
+    band.position.y = top - 0.0032;
+    cam.add(band);
+
+    // the front face: brushed black, with everything printed on it (canvas x = across, canvas top = the camera's top)
+    const FW = 1024;
+    const FH = Math.round((FW * D) / W);
+    const face = document.createElement('canvas');
+    face.width = FW;
+    face.height = FH;
     {
-      const g = label.getContext('2d')!;
-      g.fillStyle = '#2c2d31';
-      g.font = `700 64px 'Helvetica Neue', Arial, sans-serif`;
+      const g = face.getContext('2d')!;
+      g.fillStyle = '#17181c';
+      g.fillRect(0, 0, FW, FH);
+      // the brushed grain: fine horizontal streaks
+      for (let y = 0; y < FH; y += 2) {
+        const r = Math.sin(y * 12.9898) * 43758.5453;
+        const a = 0.025 + (r - Math.floor(r)) * 0.05;
+        g.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+        g.fillRect(0, y, FW, 1);
+      }
+      // the flash window, top middle: a chrome frame round frosted white
+      const fx = FW * 0.37;
+      const fy = FH * 0.1;
+      const fw = FW * 0.15;
+      const fh = FH * 0.075;
+      g.fillStyle = '#c9ccd1';
+      g.beginPath();
+      g.roundRect(fx - 6, fy - 6, fw + 12, fh + 12, 12);
+      g.fill();
+      const fl = g.createLinearGradient(0, fy, 0, fy + fh);
+      fl.addColorStop(0, '#f6f4ee');
+      fl.addColorStop(1, '#d8d4c8');
+      g.fillStyle = fl;
+      g.beginPath();
+      g.roundRect(fx, fy, fw, fh, 8);
+      g.fill();
+      g.strokeStyle = 'rgba(120, 115, 100, 0.35)';
+      g.lineWidth = 2;
+      for (let i = 1; i < 9; i++) {
+        g.beginPath();
+        g.moveTo(fx + (fw * i) / 9, fy + 3);
+        g.lineTo(fx + (fw * i) / 9, fy + fh - 3);
+        g.stroke();
+      }
+      // the self-timer lamp, and the mic dot top right
+      g.fillStyle = '#3a3330';
+      g.beginPath();
+      g.arc(FW * 0.565, FH * 0.2, 9, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#050505';
+      g.beginPath();
+      g.arc(FW * 0.935, FH * 0.14, 6, 0, Math.PI * 2);
+      g.fill();
+      // SONY, Cyber-shot, the megapixels
+      const spaced = g as CanvasRenderingContext2D & { letterSpacing: string };
       g.textBaseline = 'middle';
-      g.fillText('SONY', 8, 44);
-      g.font = `italic 400 34px 'Helvetica Neue', Arial, sans-serif`;
-      g.fillText('Cyber-shot', 10, 102);
+      g.fillStyle = '#f2f2f0';
+      g.font = `700 ${Math.round(FH * 0.115)}px 'Times New Roman', Georgia, serif`;
+      spaced.letterSpacing = '6px';
+      g.textAlign = 'center';
+      g.fillText('SONY', FW * 0.255, FH * 0.53);
+      spaced.letterSpacing = '0px';
+      g.fillStyle = '#8d9096';
+      g.font = `400 ${Math.round(FH * 0.095)}px 'Helvetica Neue', Arial, sans-serif`;
+      g.textAlign = 'left';
+      g.fillText('Cyber-shot', FW * 0.08, FH * 0.86);
+      g.fillStyle = '#e8e8e6';
+      g.textAlign = 'right';
+      g.font = `700 ${Math.round(FH * 0.06)}px 'Helvetica Neue', Arial, sans-serif`;
+      g.fillText('14.1', FW * 0.965, FH * 0.87);
+      g.font = `700 ${Math.round(FH * 0.034)}px 'Helvetica Neue', Arial, sans-serif`;
+      g.fillText('MEGA PIXELS', FW * 0.965, FH * 0.935);
     }
-    const labelTex = new THREE.CanvasTexture(label);
-    labelTex.colorSpace = THREE.SRGBColorSpace;
-    labelTex.anisotropy = aniso;
-    const brand = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.009), new THREE.MeshStandardMaterial({ map: labelTex, transparent: true, roughness: 0.4 }));
-    brand.rotation.x = -Math.PI / 2;
-    brand.position.set(-0.022, H / 2 + 0.0004, 0.011);
-    // the shutter button, on the top edge
-    const shutter = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.002, 20), new THREE.MeshStandardMaterial({ color: 0xc8cbd0, roughness: 0.2, metalness: 0.9 }));
+    const faceTex = new THREE.CanvasTexture(face);
+    faceTex.colorSpace = THREE.SRGBColorSpace;
+    faceTex.anisotropy = aniso;
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.007, D - 0.007), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.32, metalness: 0.45 }));
+    front.rotation.x = -Math.PI / 2;
+    front.position.y = top + 0.0002;
+    cam.add(markText(front));
+
+    // the lens: a broad brushed-silver bezel lettered round its rim, then the stepped barrel and the dark green glass
+    const LX = -W / 2 + W * 0.71;
+    const LZ = -D / 2 + D * 0.515;
+    const BR = 0.0196;
+    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(BR, BR + 0.0004, 0.0009, 64), chrome);
+    bezel.position.set(LX, top + 0.00045, LZ);
+    const ringC = document.createElement('canvas');
+    ringC.width = ringC.height = 512;
+    {
+      const g = ringC.getContext('2d')!;
+      const c = 256;
+      const rg = g.createRadialGradient(c, c, 150, c, c, 256);
+      rg.addColorStop(0, '#9fa3a9');
+      rg.addColorStop(0.55, '#dfe1e4');
+      rg.addColorStop(1, '#b4b8bd');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.arc(c, c, 254, 0, Math.PI * 2);
+      g.fill();
+      // spun-metal rings
+      for (let r = 160; r < 254; r += 3) {
+        g.strokeStyle = r % 2 ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.05)';
+        g.beginPath();
+        g.arc(c, c, r, 0, Math.PI * 2);
+        g.stroke();
+      }
+      // lettering round the rim: Carl Zeiss across the top (tops out), Vario-Tessar round the lower left (tops in)
+      const arcText = (text: string, at: number, r: number, outward: boolean, px: number) => {
+        g.font = `600 ${px}px 'Helvetica Neue', Arial, sans-serif`;
+        g.fillStyle = '#2a2b2e';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const chars = [...text];
+        const widths = chars.map((ch) => g.measureText(ch).width);
+        const total = widths.reduce((a, b) => a + b, 0);
+        const dir = outward ? 1 : -1; // left to right: clockwise over the top, anticlockwise under the bottom
+        let a = at - (dir * total) / 2 / r;
+        chars.forEach((ch, i) => {
+          const half = widths[i] / 2 / r;
+          a += dir * half;
+          g.save();
+          g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r);
+          g.rotate(outward ? a + Math.PI / 2 : a - Math.PI / 2);
+          g.fillText(ch, 0, 0);
+          g.restore();
+          a += dir * half;
+        });
+      };
+      arcText('Carl Zeiss', -Math.PI / 2, 212, true, 40);
+      arcText('Vario-Tessar', (Math.PI * 3) / 4, 212, false, 36);
+    }
+    const ringTex = new THREE.CanvasTexture(ringC);
+    ringTex.colorSpace = THREE.SRGBColorSpace;
+    ringTex.anisotropy = aniso;
+    const bezelFace = new THREE.Mesh(new THREE.CircleGeometry(BR, 64), new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.25, metalness: 0.7 }));
+    bezelFace.rotation.x = -Math.PI / 2;
+    bezelFace.position.set(LX, top + 0.00092, LZ);
+    cam.add(bezel, markText(bezelFace));
+    let y = top + 0.0009;
+    const step = (r: number, h: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.0003, h, 48), mat);
+      m.position.set(LX, y + h / 2, LZ);
+      y += h;
+      cam.add(m);
+    };
+    step(0.0142, 0.0014, steel);
+    step(0.0122, 0.0026, chrome);
+    step(0.0108, 0.0012, steel);
+    step(0.0092, 0.0018, new THREE.MeshStandardMaterial({ color: 0x2c2e33, roughness: 0.4, metalness: 0.5 }));
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.0074, 40), new THREE.MeshStandardMaterial({ color: 0x0f2418, roughness: 0.04, metalness: 0.7, emissive: 0x06120a }));
+    glass.rotation.x = -Math.PI / 2;
+    glass.position.set(LX, y + 0.0001, LZ);
+    const glint = new THREE.Mesh(new THREE.RingGeometry(0.0034, 0.0042, 40, 1, 0.6, 1.4), new THREE.MeshBasicMaterial({ color: 0x9fc4a8, transparent: true, opacity: 0.35 }));
+    glint.rotation.x = -Math.PI / 2;
+    glint.position.set(LX, y + 0.00015, LZ);
+    cam.add(glass, glint);
+
+    // on the top edge: the power button and the shutter (in its zoom ring), all silver
+    const power = new THREE.Mesh(rbox(0.009, 0.0035, 0.0016, 0.0007), chrome);
+    power.position.set(-0.012, top - 0.0045, -D / 2 - 0.0006);
+    const shutter = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.0018, 24), chrome);
     shutter.rotation.x = Math.PI / 2;
-    shutter.position.set(0.028, 0, -D / 2 - 0.0008);
-    cam.add(barrel, ring, glass, flash, markText(brand), shutter);
+    shutter.position.set(0.006, top - 0.0055, -D / 2 - 0.0008);
+    const zoom = new THREE.Mesh(new THREE.TorusGeometry(0.0042, 0.0007, 8, 28), steel);
+    zoom.position.copy(shutter.position);
+    zoom.position.z += 0.0004;
+    cam.add(power, shutter, zoom);
     cam.rotation.y = 0.25;
     shadowed(cam);
     knock(cam, H / 2, CAMERA_AT[0], 0, CAMERA_AT[1], 'camera'); // between the Victus and the tissue box
