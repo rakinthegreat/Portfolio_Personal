@@ -458,7 +458,7 @@ export async function mount(tour: HTMLElement) {
     // from just off the desk's front-left corner, up high: the floor stays out of the frame, and the lamp stands
     // beside him rather than in front of him
     pos: [-0.95, 0.65, 0.85] as [number, number, number],
-    look: [-0.42, -0.08, -0.25] as [number, number, number],
+    look: [-0.42, -0.11, -0.25] as [number, number, number],
     spot: [-0.67, 0, 0.215] as [number, number, number],
     /** the name blocks: just in front of him (toward the lens), so he sits behind them, looking out over his name */
     blocks: [-0.69, 0, 0.295] as [number, number, number],
@@ -1856,7 +1856,7 @@ export async function mount(tour: HTMLElement) {
   nameDlg.className = 'photo-dlg';
   nameDlg.innerHTML = `<form method="dialog" class="pd-card">
       <p class="pd-title">Say cheese!</p>
-      <label class="pd-label">Whose name goes on the blocks?<input name="who" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="MI MAO" /></label>
+      <label class="pd-label">What's your name?<input name="who" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="MI MAO" /></label>
       <div class="pd-btns"><button value="cancel" type="submit" class="pd-btn">Cancel</button><button value="go" type="submit" class="pd-btn pd-go">Take the photo</button></div>
     </form>`;
   keepKeys(nameDlg);
@@ -1911,52 +1911,71 @@ export async function mount(tour: HTMLElement) {
     void takePhoto(who);
   });
 
-  /** The Victus's screen, for photos: a little browser window on the projects page (drawn once) */
-  let photoScreenMat: THREE.MeshBasicMaterial | null = null;
+  /** The Victus's screen, for photos: its wallpaper, repainted loose and abstract (brush strokes picked up from its
+   *  colours), with the taskbar along the bottom so it still reads as a laptop. Drawn once */
+  let photoScreenMat: Promise<THREE.MeshBasicMaterial> | null = null;
   function photoScreen() {
-    if (photoScreenMat) return photoScreenMat;
-    const c = document.createElement('canvas');
-    c.width = 1280;
-    c.height = 800;
-    const g = c.getContext('2d')!;
-    g.fillStyle = '#2a5d8f'; // the desktop behind the window
-    g.fillRect(0, 0, 1280, 800);
-    g.fillStyle = '#f7f5f0';
-    g.fillRect(22, 22, 1236, 712);
-    g.fillStyle = '#e6e2da'; // tabs + address bar
-    g.fillRect(22, 22, 1236, 98);
-    g.fillStyle = '#ffffff';
-    g.fillRect(34, 30, 230, 40);
-    g.fillRect(34, 78, 1212, 32);
-    g.fillStyle = '#333';
-    g.font = '600 20px system-ui, sans-serif';
-    g.fillText('Live Projects', 52, 57);
-    g.font = '18px system-ui, sans-serif';
-    g.fillText('rakin-talukder.com/projects', 52, 100);
-    g.fillStyle = '#111';
-    g.font = '700 54px system-ui, sans-serif';
-    g.fillText('Live Projects', 70, 200);
-    const cols = ['#e9d8c0', '#cfe0d4', '#d8d4ec', '#f0d2cc', '#d2e2ee', '#ece6c8'];
-    for (let i = 0; i < 6; i++) {
-      const x = 70 + (i % 3) * 386;
-      const y = 250 + Math.floor(i / 3) * 230;
-      g.fillStyle = cols[i];
-      g.fillRect(x, y, 360, 200);
-      g.fillStyle = 'rgba(0,0,0,0.55)';
-      g.fillRect(x + 20, y + 140, 160, 18);
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      g.fillRect(x + 20, y + 168, 240, 12);
-    }
-    g.fillStyle = '#1c1c1c'; // the taskbar
-    g.fillRect(0, 748, 1280, 52);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    photoScreenMat = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    photoScreenMat ??= new Promise<THREE.MeshBasicMaterial>((resolve) => {
+      const W = 1280;
+      const H = 800;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d')!;
+      const done = () => {
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        resolve(new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+      };
+      const img = new Image();
+      img.onload = () => {
+        // the wallpaper, softened right down: the halftone dots melt into its two colours
+        const soft = document.createElement('canvas');
+        soft.width = W;
+        soft.height = H;
+        const sg = soft.getContext('2d')!;
+        sg.filter = 'blur(18px)';
+        sg.drawImage(img, -40, -40, W + 80, H + 80);
+        const px = sg.getImageData(0, 0, W, H).data;
+        g.drawImage(soft, 0, 0);
+        // then painted over in strokes: each one takes the colour under it and runs along a slow swirl
+        let seed = 7;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        for (let i = 0; i < 2600; i++) {
+          const x = rnd() * W;
+          const y = rnd() * (H - 52);
+          const k = (Math.floor(y) * W + Math.floor(x)) * 4;
+          const a = Math.sin(x * 0.004) * 1.4 + Math.cos(y * 0.006) * 1.1 + (rnd() - 0.5) * 0.5;
+          const len = 26 + rnd() * 54;
+          const lift = (rnd() - 0.5) * 34;
+          g.save();
+          g.translate(x, y);
+          g.rotate(a);
+          g.fillStyle = `rgba(${Math.min(255, px[k] + lift)}, ${Math.min(255, px[k + 1] + lift)}, ${Math.min(255, px[k + 2] + lift)}, ${0.45 + rnd() * 0.4})`;
+          g.beginPath();
+          g.ellipse(0, 0, len / 2, 5 + rnd() * 9, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+        g.fillStyle = 'rgba(16, 18, 26, 0.92)'; // the taskbar
+        g.fillRect(0, H - 52, W, 52);
+        g.fillStyle = 'rgba(150, 175, 230, 0.8)';
+        for (let i = 0; i < 5; i++) g.fillRect(W / 2 - 110 + i * 46, H - 38, 26, 24);
+        done();
+      };
+      img.onerror = () => {
+        g.fillStyle = '#16233f';
+        g.fillRect(0, 0, W, H);
+        done();
+      };
+      img.src = '/wallpapers/victus.png';
+    });
     return photoScreenMat;
   }
 
   async function takePhoto(who: string) {
-    await document.fonts.load("64px 'Patrick Hand'").catch(() => {});
+    await Promise.all(["64px 'Caveat Brush'", "700 40px 'Space Mono'"].map((f) => document.fonts.load(f).catch(() => {})));
+    const screenMat = await photoScreen(); // (before anything's staged: nothing may wait once it is)
     sfx.shutter();
     flashEl.classList.remove('on');
     void flashEl.offsetWidth;
@@ -2050,7 +2069,7 @@ export async function mount(tour: HTMLElement) {
     // the Victus's screen is live HTML too: in the photo it shows a drawn browser page instead of a dark hole
     const lapScreen = desk.laptopScreen as THREE.Mesh;
     const lapMat = lapScreen.material;
-    lapScreen.material = photoScreen();
+    lapScreen.material = screenMat;
 
     // render it the way the desk is drawn (the painted filter, the grade, crisp text): the whole pipeline, for one
     // frame, sized to the photo and seen through the photo's lens; then everything resized back. The canvas shows
@@ -2124,46 +2143,39 @@ export async function mount(tour: HTMLElement) {
     for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
     g.putImageData(img, 0, 0);
 
-    // his speech bubble, above his head, inside the middle 4:3
-    const head = SPOT.clone().add(new THREE.Vector3(0, 0.27, 0)).project(pcam); // the top of his head, sitting
-    const hx = (head.x * 0.5 + 0.5) * PHOTO_W;
-    const hy = (-head.y * 0.5 + 0.5) * PHOTO_H;
-    const SAFE_T = (PHOTO_H - PHOTO_W * (4 / 3)) / 2;
-    g.font = "64px 'Patrick Hand', 'Caveat Brush', cursive";
-    const lines: string[] = [];
-    let line = '';
-    for (const w of PHOTO_LINE.split(' ')) {
-      const next = line ? `${line} ${w}` : w;
-      if (g.measureText(next).width > 720 && line) {
-        lines.push(line);
-        line = w;
-      } else line = next;
-    }
-    lines.push(line);
-    const LH = 78;
-    const bw = Math.max(...lines.map((l) => g.measureText(l).width)) + 96;
-    const bh = lines.length * LH + 64;
-    const bx = Math.min(PHOTO_W - 60 - bw, Math.max(60, hx - bw / 2));
-    const by = SAFE_T + 40; // up over the wall: the desk's things stay in view below it
-    g.save();
-    g.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    g.shadowBlur = 24;
-    g.shadowOffsetY = 8;
-    g.fillStyle = '#fffaf0';
-    g.beginPath();
-    g.roundRect(bx, by, bw, bh, 48);
-    // the tail, down toward him
-    const tx = Math.min(bx + bw - 90, Math.max(bx + 90, hx));
-    g.closePath();
-    g.moveTo(tx - 34, by + bh - 2);
-    g.lineTo(hx, Math.max(by + bh + 40, hy - 30));
-    g.lineTo(tx + 34, by + bh - 2);
-    g.fill();
-    g.restore();
-    g.fillStyle = '#2b1d12';
+    // the tagline along the bottom, over a dark fade: what he did in brush lettering, where in amber type. It sits at
+    // the foot of the middle 4:3 (the part a square-ish crop keeps), under his blocks
+    const SAFE_B = PHOTO_H - (PHOTO_H - PHOTO_W * (4 / 3)) / 2;
+    const fade = g.createLinearGradient(0, SAFE_B - 300, 0, PHOTO_H);
+    fade.addColorStop(0, 'rgba(18, 10, 4, 0)');
+    fade.addColorStop(0.45, 'rgba(18, 10, 4, 0.62)');
+    fade.addColorStop(1, 'rgba(18, 10, 4, 0.9)');
+    g.fillStyle = fade;
+    g.fillRect(0, SAFE_B - 300, PHOTO_W, PHOTO_H - (SAFE_B - 300));
     g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 32 + LH / 2 + i * LH));
+    g.textBaseline = 'alphabetic';
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    g.shadowBlur = 18;
+    g.shadowOffsetY = 4;
+    g.fillStyle = '#fbeed6';
+    g.font = "64px 'Caveat Brush', 'Patrick Hand', cursive";
+    const said = PHOTO_LINE.replace(/\s+\S+$/, ''); // "I explored Rakin's desk at"
+    const where = PHOTO_LINE.slice(said.length).trim(); // "rakin-talukder.com"
+    g.fillText(said, PHOTO_W / 2, SAFE_B - 62);
+    g.fillStyle = '#f2b866';
+    g.font = "700 40px 'Space Mono', ui-monospace, monospace";
+    (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '6px';
+    g.fillText(where.toUpperCase(), PHOTO_W / 2, SAFE_B - 10);
+    g.restore();
+    // a short brush underline between the two
+    g.strokeStyle = 'rgba(242, 184, 102, 0.75)';
+    g.lineWidth = 4;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(PHOTO_W / 2 - 70, SAFE_B - 47);
+    g.quadraticCurveTo(PHOTO_W / 2, SAFE_B - 55, PHOTO_W / 2 + 70, SAFE_B - 46);
+    g.stroke();
 
     shot = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
     if (!shot) return;
