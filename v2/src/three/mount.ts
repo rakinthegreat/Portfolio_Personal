@@ -458,10 +458,10 @@ export async function mount(tour: HTMLElement) {
     // from just off the desk's front-left corner, up high: the floor stays out of the frame, and the lamp stands
     // beside him rather than in front of him
     pos: [-0.95, 0.65, 0.85] as [number, number, number],
-    look: [-0.42, -0.08, -0.25] as [number, number, number],
-    spot: [-0.44, 0, 0.0] as [number, number, number],
+    look: [-0.28, -0.08, -0.22] as [number, number, number],
+    spot: [-0.42, 0, 0.2] as [number, number, number],
     /** the name blocks: just in front of him (toward the lens), so he sits behind them, looking out over his name */
-    blocks: [-0.5, 0, 0.11] as [number, number, number],
+    blocks: [-0.47, 0, 0.31] as [number, number, number],
     /** where he looks: the desk's front-left corner (x, z), so he's three-quarters on to the lens behind his blocks */
     face: [-1, 0.5] as [number, number],
     /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
