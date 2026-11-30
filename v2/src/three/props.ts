@@ -20,6 +20,8 @@ export interface Knockable { mesh: THREE.Object3D; radius: number; name?: string
 
 /** What the letter blocks can spell (the photo's name blocks are filtered to these) */
 export const LETTER_SET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&.-!?';
+/** Where the Sony camera lies on the desk (x, z), between the Victus and the tissue box */
+export const CAMERA_AT = [-0.36, -0.04] as const;
 
 export const DESK = { minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 };
 /** Layer for anything with readable text: the painted filter keeps these pixels sharp. */
@@ -59,6 +61,8 @@ export function buildDesk(M: Materials, aniso: number) {
   const props: Prop[] = [];
   const boxes: Box[] = [];
   const knockables: Knockable[] = [];
+  /** The logo burn as a stand-alone decal (for the desk photo, where the camera was): null until the logo loads */
+  let logoDecal: () => THREE.Object3D | null = () => null;
   /** The name on the wall: the real sign (planks + tiles, and its letter blocks with where each sits at home) and a
    *  smaller display copy for phones' opening shot */
   const nameSign: {
@@ -176,6 +180,41 @@ export function buildDesk(M: Materials, aniso: number) {
       g.drawImage(tinted('#4d4540'), -size / 2, -size / 2, size, size); // near-neutral: the wood is warm already
       g.restore();
       wood.needsUpdate = true;
+      // the same burn on its own: a white sheet multiplied onto whatever's under it, so it darkens the wood exactly
+      // as the painted one does (the desk photo puts one where the camera stood)
+      const SPAN = size * 1.4;
+      const D = 512;
+      const dc = document.createElement('canvas');
+      dc.width = dc.height = D;
+      const dg = dc.getContext('2d')!;
+      dg.fillStyle = '#fff';
+      dg.fillRect(0, 0, D, D);
+      dg.translate(D / 2, D / 2);
+      dg.scale(D / SPAN, D / SPAN);
+      dg.rotate(-0.08);
+      dg.globalCompositeOperation = 'multiply';
+      dg.filter = `blur(${((5 / (canvas.width / 2)) * D) / SPAN}px)`;
+      dg.globalAlpha = 0.5;
+      dg.drawImage(tinted('#cfc6be'), -size / 2, -size / 2, size, size);
+      dg.filter = 'none';
+      dg.globalAlpha = 1;
+      dg.drawImage(tinted('#4d4540'), -size / 2, -size / 2, size, size);
+      const dtex = new THREE.CanvasTexture(dc);
+      dtex.colorSpace = THREE.SRGBColorSpace;
+      dtex.anisotropy = 8;
+      const dmat = new THREE.MeshBasicMaterial({ map: dtex, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      logoDecal = () => {
+        const grp = new THREE.Group();
+        const sheet = new THREE.Mesh(new THREE.PlaneGeometry(SPAN, SPAN), dmat);
+        sheet.rotation.x = -Math.PI / 2;
+        sheet.position.y = 0.0002;
+        const keepIt = new THREE.Mesh(new THREE.CircleGeometry(LOGO_D / 2, 64), new THREE.MeshBasicMaterial());
+        keepIt.rotation.x = -Math.PI / 2;
+        keepIt.position.y = 0.0003;
+        keepIt.layers.set(TEXT_LAYER);
+        grp.add(sheet, keepIt);
+        return grp;
+      };
     };
     img.src = '/logo.svg';
     // kept out of the watercolour, like the lettering on the screens: a disc on the text layer only (never drawn,
@@ -1373,10 +1412,10 @@ export function buildDesk(M: Materials, aniso: number) {
     cam.add(barrel, ring, glass, flash, markText(brand), shutter);
     cam.rotation.y = 0.25;
     shadowed(cam);
-    knock(cam, H / 2, -0.36, 0, -0.04, 'camera'); // between the Victus and the tissue box
+    knock(cam, H / 2, CAMERA_AT[0], 0, CAMERA_AT[1], 'camera'); // between the Victus and the tissue box
   }
 
-  return { root, props, boxes, knockables, nameSign, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };
+  return { root, props, boxes, knockables, logoDecal: () => logoDecal(), nameSign, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };
 }
 
 function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) {

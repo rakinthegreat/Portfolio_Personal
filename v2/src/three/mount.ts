@@ -9,7 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import content from '../content.json';
 import { makeMaterials, setMaxAnisotropy } from './materials';
-import { buildDesk, LETTER_SET, TEXT_LAYER } from './props';
+import { buildDesk, CAMERA_AT, LETTER_SET, TEXT_LAYER } from './props';
 import { buildStops } from './stops';
 import { Cat } from './cat';
 import { Play } from './play';
@@ -463,6 +463,9 @@ export async function mount(tour: HTMLElement) {
     /** the name blocks: just to his right (from the lens), where he's turned to look */
     blocks: [-0.645, 0, 0.285] as [number, number, number],
     fitW: 0.26,
+    /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
+    sign: [-0.2, 0.395, -0.55] as [number, number, number],
+    signScale: 0.44,
   };
   let PORTRAIT_TILT = 0.1; // how far up phones' opening shot looks (m, at the look point)
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
@@ -1976,6 +1979,24 @@ export async function mount(tour: HTMLElement) {
         cleared.push(k.mesh);
       }
     }
+    // the camera's taking the photo, so it isn't in it: where it lay, the logo burned into the desk shows instead
+    const sony = desk.knockables.find((k) => k.name === 'camera')?.mesh;
+    const sonyVis = sony?.visible ?? false;
+    if (sony) sony.visible = false;
+    const burn = desk.logoDecal();
+    if (burn) {
+      burn.position.set(CAMERA_AT[0], 0, CAMERA_AT[1]);
+      scene.add(burn);
+    }
+    // and the name sign (its smaller copy) up on the wall behind the laptop, where the frame shows the wall
+    const sign = desk.nameSign.copy;
+    const signWas = sign && { pos: sign.position.clone(), scale: sign.scale.x, vis: sign.visible };
+    if (sign) {
+      sign.position.set(...PHOTO_SET.sign);
+      sign.scale.setScalar(PHOTO_SET.signScale);
+      sign.visible = true;
+      sign.updateMatrixWorld(true);
+    }
     const blocks = new THREE.Group();
     // the name in blocks, in front of him: only ~0.26 m of desk shows across the portrait frame at that depth, so a
     // long name with a space goes on two rows (the first word stacked on the second), and the blocks shrink to fit what's left
@@ -2061,6 +2082,16 @@ export async function mount(tour: HTMLElement) {
       resize();
       scene.remove(blocks);
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
+      if (sony) sony.visible = sonyVis;
+      if (burn) {
+        scene.remove(burn);
+        burn.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+      }
+      if (sign && signWas) {
+        sign.position.copy(signWas.pos);
+        sign.scale.setScalar(signWas.scale);
+        sign.visible = signWas.vis;
+      }
       lapScreen.material = lapMat;
       cleared.forEach((m) => (m.visible = true));
       unsit();
