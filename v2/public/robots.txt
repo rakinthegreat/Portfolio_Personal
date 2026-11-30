@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.rakin-talukder.com/sitemap.xml
+Sitemap: https://rakin-talukder.com/sitemap.xml
