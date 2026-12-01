@@ -622,6 +622,13 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 /* playing, with a keyboard: the caption sits up clear of the key strip along the bottom; in a short window it keeps
    just its number, title and buttons, so it (and the action hint above it) still fit */
 .playing .tour-caption { bottom: 64px; }
+/* and everything else in the bottom corners clears the key strip too (it's wide: on a narrower window it reaches
+   right under them) */
+@media not (pointer: coarse) {
+  .playing .interact-hint { bottom: 64px; }
+  .playing .play-exit { bottom: 64px; }
+  .playing .keys-chip { bottom: 116px; }
+}
 /* the basket's card is just "Play as Mi Mao": nothing to offer once he's playing */
 .playing .tour-caption:has([data-act='play']) { display: none; }
 .playing .tour-caption .cap-dupe { display: none; } /* (the action hint offers it, right by him) */
