@@ -2440,7 +2440,7 @@ export async function mount(tour: HTMLElement) {
       // a soft dark patch behind it, so it reads over the sketch paper or the lamp's glare
       const wide = Math.max(...done.map((d) => g.measureText(d.title).width)) + 80;
       g.filter = 'blur(22px)';
-      g.fillStyle = 'rgba(18, 10, 4, 0.55)';
+      g.fillStyle = 'rgba(18, 10, 4, 0.36)';
       g.fillRect(R - wide - 10, yOf(0) - LH * 0.7, PHOTO_W - (R - wide - 10) + 40, LH * (done.length + 0.4));
       g.filter = 'none';
       g.shadowColor = 'rgba(0, 0, 0, 0.75)';
