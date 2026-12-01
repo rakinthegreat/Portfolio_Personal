@@ -2424,18 +2424,19 @@ export async function mount(tour: HTMLElement) {
     g.quadraticCurveTo(PHOTO_W / 2, SAFE_B - 55, PHOTO_W / 2 + 70, SAFE_B - 46);
     g.stroke();
 
-    // the best three milestones earned so far, ticked, right-aligned up the right side above the tagline
+    // the best three milestones earned so far, ticked, right-aligned at the top (under the name sign), each in its tier's colour
     const done = topMilestones(3);
     if (done.length) {
       const R = PHOTO_W - 48;
-      const LH = 52;
+      const LH = 66;
+      const TIER_INK = { exceptional: '#ffcf5a', rare: '#8cc8ff', common: '#fbeed6' };
       g.save();
       g.textAlign = 'right';
       g.textBaseline = 'middle';
-      g.font = "40px 'Caveat Brush', 'Patrick Hand', cursive";
-      const yOf = (i: number) => SAFE_B - 150 - (done.length - 1 - i) * LH;
+      g.font = "54px 'Caveat Brush', 'Patrick Hand', cursive";
+      const yOf = (i: number) => (PHOTO_H - PHOTO_W * (4 / 3)) / 2 + 70 + i * LH;
       // a soft dark patch behind it, so it reads over the sketch paper or the lamp's glare
-      const wide = Math.max(...done.map((d) => g.measureText(d).width)) + 70;
+      const wide = Math.max(...done.map((d) => g.measureText(d.title).width)) + 80;
       g.filter = 'blur(22px)';
       g.fillStyle = 'rgba(18, 10, 4, 0.55)';
       g.fillRect(R - wide - 10, yOf(0) - LH * 0.7, PHOTO_W - (R - wide - 10) + 40, LH * (done.length + 0.4));
@@ -2443,20 +2444,20 @@ export async function mount(tour: HTMLElement) {
       g.shadowColor = 'rgba(0, 0, 0, 0.75)';
       g.shadowBlur = 12;
       g.shadowOffsetY = 2;
-      done.forEach((title, i) => {
+      done.forEach(({ title, tier }, i) => {
         const y = yOf(i);
-        g.fillStyle = '#fbeed6';
+        g.fillStyle = TIER_INK[tier];
         g.fillText(title, R, y);
         // a hand-drawn tick before it
-        const x = R - g.measureText(title).width - 22;
-        g.strokeStyle = '#f2b866';
-        g.lineWidth = 5;
+        const x = R - g.measureText(title).width - 26;
+        g.strokeStyle = TIER_INK[tier];
+        g.lineWidth = 6;
         g.lineCap = 'round';
         g.lineJoin = 'round';
         g.beginPath();
-        g.moveTo(x - 14, y + 1);
-        g.lineTo(x - 5, y + 10);
-        g.lineTo(x + 10, y - 12);
+        g.moveTo(x - 18, y + 1);
+        g.lineTo(x - 7, y + 13);
+        g.lineTo(x + 12, y - 15);
         g.stroke();
       });
       g.restore();

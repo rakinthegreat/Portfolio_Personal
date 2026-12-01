@@ -1,7 +1,7 @@
 // Milestones: things done on the desk, kept in this browser for good. They're never listed in the app; the desk
-// photo shows the best three earned (by tier, then in this list's order), ticked down its right side.
+// photo shows the best three earned (by tier, then in this list's order), ticked at its top right in tier colours.
 
-type Tier = 'exceptional' | 'rare' | 'common';
+export type Tier = 'exceptional' | 'rare' | 'common';
 interface Milestone { id: string; tier: Tier; title: string; /** earning this one makes another redundant on the photo */ over?: string }
 
 // best first: tiers top-down, and within a tier, in order of worth
@@ -41,8 +41,8 @@ export function earn(id: string) {
 }
 
 /** The best `n` earned, for the photo. */
-export function topMilestones(n = 3): string[] {
+export function topMilestones(n = 3): { title: string; tier: Tier }[] {
   const got = read();
   const hidden = new Set(LIST.filter((m) => got.has(m.id) && m.over).map((m) => m.over));
-  return LIST.filter((m) => got.has(m.id) && !hidden.has(m.id)).slice(0, n).map((m) => m.title);
+  return LIST.filter((m) => got.has(m.id) && !hidden.has(m.id)).slice(0, n).map(({ title, tier }) => ({ title, tier }));
 }
