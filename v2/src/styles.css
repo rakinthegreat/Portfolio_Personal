@@ -624,6 +624,7 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 .playing .tour-caption { bottom: 64px; }
 /* the basket's card is just "Play as Mi Mao": nothing to offer once he's playing */
 .playing .tour-caption:has([data-act='play']) { display: none; }
+.playing .tour-caption .cap-dupe { display: none; } /* (the action hint offers it, right by him) */
 @media (max-height: 860px) {
   .playing .tour-caption { padding: 14px 18px; }
   .playing .tour-caption p:not(.cap-num) { display: none; }

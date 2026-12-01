@@ -466,11 +466,14 @@ export async function mount(tour: HTMLElement) {
     face: [-1, 0.5] as [number, number],
     /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
     lampDim: 0.2,
+    /** where the desk clock (or the plaque) stands for the shot (x, z): just behind the logo burned where the camera was */
+    stand: [CAMERA_AT[0] - 0.01, CAMERA_AT[1] - 0.14] as [number, number],
     /** a very faint fill added to the room's ambient light, so the wall and shelves don't sink into black with the lamp down */
     ambient: 0.8,
-    /** and a soft warm fill up at the back (the shelf's fairy light, borrowed for the shot), so the Proyash kitty and the
+    /** and a soft warm fill up at the back (the lamp's glow light, borrowed for the shot: it's always there, unlike the
+     *  plaque's fairy light, which goes when the clock stands in its place), so the Proyash kitty and the
      *  name sign behind the laptop don't sit in the dark: where (world), how bright, how far it reaches */
-    backFill: { at: [-0.27, 0.5, -0.38] as [number, number, number], intensity: 9, distance: 0.95 },
+    backFill: { at: [-0.27, 0.5, -0.38] as [number, number, number], intensity: 2, distance: 0.95 },
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -756,6 +759,10 @@ export async function mount(tour: HTMLElement) {
     const k = id ? `${mode}:${id}${id === 'mug' && mug.userData.tipped ? ':over' : ''}` : ''; // the hint drops once it tips
     if (k === hintKey) return;
     hintKey = k;
+    // playing, next to the thing a card is about: its main button would say the same as the hint (Use the phone /
+    // Use the phone), so the card drops it while the hint's up
+    captions.querySelectorAll('.cap-dupe').forEach((b) => b.classList.remove('cap-dupe'));
+    if (id && mode === 'key') captionEls[stops.findIndex((s) => s.id === id)]?.querySelector('.btn-solid')?.classList.add('cap-dupe');
     if (id && mode === 'key' && DUAL[id]) {
       // each half is its own target: tapping "G Pick it up" picks it up (it used to always do the F one)
       hintEl.innerHTML = DUAL[id]
@@ -2039,6 +2046,118 @@ export async function mount(tour: HTMLElement) {
     return photoScreenMat;
   }
 
+  /** The desk clock's and the plaque's faces are live HTML too: for the photo, drawn as images instead. The clock reads
+   *  the time the photo's taken; the plaque is its photo, the song's bar at the start, the controls and the code */
+  const loadImg = (src: string) =>
+    new Promise<HTMLImageElement | null>((res) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => res(null);
+      i.src = src;
+    });
+  const faceMat = (c: HTMLCanvasElement) => {
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+  };
+  function photoClock() {
+    const W = 640;
+    const H = Math.round((W * desk.CLOCK_FACE_H) / desk.CLOCK_FACE_W);
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d')!;
+    const bg = g.createRadialGradient(W * 0.4, H / 2, 10, W * 0.4, H / 2, W * 0.6);
+    bg.addColorStop(0, '#141416');
+    bg.addColorStop(1, '#070708');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    const d = new Date();
+    const h = d.getHours();
+    g.fillStyle = '#ff4a2a';
+    g.shadowColor = 'rgba(255, 70, 30, 0.9)';
+    g.shadowBlur = 14;
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
+    g.font = `700 ${Math.round(H * 0.62)}px 'Space Mono', monospace`;
+    g.fillText(`${String(h % 12 || 12).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, W * 0.44, H * 0.52);
+    g.font = `700 ${Math.round(H * 0.2)}px 'Space Mono', monospace`;
+    g.fillText(h < 12 ? 'AM' : 'PM', W * 0.88, H * 0.7);
+    return faceMat(c);
+  }
+  let plaqueFaceMat: Promise<THREE.MeshBasicMaterial> | null = null;
+  function photoPlaque() {
+    plaqueFaceMat ??= (async () => {
+      const W = 600;
+      const H = 1000;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d')!;
+      // ribbed frosted glass in the fairy lights' warm glow
+      const bg = g.createLinearGradient(0, 0, W * 0.3, H);
+      bg.addColorStop(0, '#e9eef1');
+      bg.addColorStop(0.6, '#d3dbe0');
+      bg.addColorStop(1, '#c9d1d6');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      for (let x = 0; x < W; x += 7) {
+        g.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        g.fillRect(x, 0, 3, H);
+      }
+      const [us, code] = await Promise.all([loadImg('/plaque/us.jpg'), loadImg('/plaque/code.png')]);
+      const px = 44;
+      const iw = W - px * 2;
+      const ih = (iw * 3) / 4;
+      if (us) {
+        // cover, a little above centre, pixelated like the plaque
+        const sc = Math.max(iw / us.width, ih / us.height);
+        const sw = iw / sc;
+        const sh = ih / sc;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(us, (us.width - sw) / 2, (us.height - sh) * 0.3, sw, sh, px, 64, iw, ih);
+        g.imageSmoothingEnabled = true;
+      }
+      const ty = 64 + ih + 52;
+      g.fillStyle = '#141416';
+      g.beginPath();
+      g.roundRect(px + 6, ty, iw - 12, 5, 3);
+      g.fill();
+      g.font = "400 26px 'Patrick Hand', 'Space Mono', cursive";
+      g.textBaseline = 'top';
+      g.fillText('04:21', px + 8, ty + 19);
+      // ⏮  ▶  ⏭
+      const cy = ty + 120;
+      g.beginPath();
+      g.arc(W / 2, cy, 44, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#e9ecef';
+      g.beginPath();
+      g.moveTo(W / 2 - 10, cy - 20);
+      g.lineTo(W / 2 - 10, cy + 20);
+      g.lineTo(W / 2 + 20, cy);
+      g.fill();
+      g.fillStyle = '#141416';
+      for (const side of [-1, 1]) {
+        const x = W / 2 + side * 190;
+        g.fillRect(x + side * 16 - 3, cy - 18, 6, 36);
+        g.beginPath();
+        g.moveTo(x + side * 12, cy);
+        g.lineTo(x - side * 18, cy - 17);
+        g.lineTo(x - side * 18, cy + 17);
+        g.fill();
+      }
+      if (code) {
+        const cw = iw;
+        const ch = (cw * code.height) / code.width;
+        g.drawImage(code, px, H - 52 - ch, cw, ch);
+      }
+      return faceMat(c);
+    })();
+    return plaqueFaceMat;
+  }
+
   async function takePhoto(who: string) {
     waitEl.classList.add('on');
     try {
@@ -2050,6 +2169,7 @@ export async function mount(tour: HTMLElement) {
   async function shoot(who: string) {
     await Promise.all(["64px 'Caveat Brush'", "700 40px 'Space Mono'"].map((f) => document.fonts.load(f).catch(() => {})));
     const screenMat = await photoScreen(); // (before anything's staged: nothing may wait once it is)
+    const plaqueMat = desk.plaque.visible ? await photoPlaque() : null;
     sfx.shutter();
     flashEl.classList.remove('on');
     void flashEl.offsetWidth;
@@ -2083,14 +2203,13 @@ export async function mount(tour: HTMLElement) {
     // the lamp's light turned down for the shot (his white coat burns out under it)
     const lampWas = [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity];
     hemi.intensity += PHOTO_SET.ambient;
-    const fairy = desk.fairyLight;
+    const fairy = desk.lampGlow;
     const fairyWas = { pos: fairy.position.clone(), intensity: fairy.intensity, distance: fairy.distance };
     fairy.position.copy(fairy.parent ? fairy.parent.worldToLocal(new THREE.Vector3(...PHOTO_SET.backFill.at)) : new THREE.Vector3(...PHOTO_SET.backFill.at));
     fairy.intensity = PHOTO_SET.backFill.intensity;
     fairy.distance = PHOTO_SET.backFill.distance;
     fairy.updateMatrixWorld(); // (lights are lit from their world matrix: moved, it has to be refreshed)
     desk.lampLight.intensity *= PHOTO_SET.lampDim;
-    desk.lampGlow.intensity *= PHOTO_SET.lampDim;
     // the camera's taking the photo, so it isn't in it: where it lay, the logo burned into the desk shows instead
     const sony = desk.knockables.find((k) => k.name === 'camera')?.mesh;
     const sonyVis = sony?.visible ?? false;
@@ -2100,6 +2219,15 @@ export async function mount(tour: HTMLElement) {
       burn.position.set(CAMERA_AT[0], 0, CAMERA_AT[1]);
       scene.add(burn);
     }
+    // the desk clock (or the plaque, once it's unlocked) stands just behind the logo, facing the lens, its face drawn
+    const standing = desk.plaque.visible ? desk.plaque : desk.deskClock;
+    const standWas = { pos: standing.position.clone(), rot: standing.rotation.y };
+    standing.position.set(PHOTO_SET.stand[0], 0, PHOTO_SET.stand[1]);
+    standing.rotation.y = Math.atan2(pcam.position.x - standing.position.x, pcam.position.z - standing.position.z);
+    standing.updateMatrixWorld(true);
+    const standFace = (desk.plaque.visible ? desk.plaqueFace : desk.clockFace) as THREE.Mesh;
+    const standFaceMat = standFace.material;
+    standFace.material = plaqueMat ?? photoClock();
     // and the name sign (its smaller copy) up on the wall behind the laptop, where the frame shows the wall
     const sign = desk.nameSign.copy;
     const signWas = sign && { pos: sign.position.clone(), scale: sign.scale.x, vis: sign.visible };
@@ -2195,6 +2323,11 @@ export async function mount(tour: HTMLElement) {
       scene.remove(blocks);
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
       if (sony) sony.visible = sonyVis;
+      standing.position.copy(standWas.pos);
+      standing.rotation.y = standWas.rot;
+      standing.updateMatrixWorld(true);
+      if (standFace.material !== plaqueMat) (standFace.material as THREE.MeshBasicMaterial).map?.dispose();
+      standFace.material = standFaceMat;
       [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity] = lampWas;
       fairy.position.copy(fairyWas.pos);
       fairy.intensity = fairyWas.intensity;
