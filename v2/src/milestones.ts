@@ -8,7 +8,7 @@ interface Milestone { id: string; tier: Tier; title: string; /** earning this on
 const LIST: Milestone[] = [
   { id: 'song', tier: 'exceptional', title: 'Unlocked Our Favorite Song' },
   { id: 'tissues-empty', tier: 'exceptional', title: 'Emptied the tissues' },
-  { id: 'wipe', tier: 'rare', title: 'Learned to wipe coffee' },
+  { id: 'wipe', tier: 'rare', title: 'Learned to wipe coffee', over: 'spill' },
   { id: 'mice', tier: 'rare', title: 'Birthed several mice' },
   { id: 'punch', tier: 'rare', title: 'Relieved stress punching it out' },
   { id: 'spill', tier: 'common', title: 'Spilled the coffee' },
