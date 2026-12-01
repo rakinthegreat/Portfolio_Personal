@@ -743,6 +743,17 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 /* the flash: a white blink over the desk as the shutter goes */
 .photo-flash { position: absolute; inset: 0; z-index: 30; background: #fff; opacity: 0; pointer-events: none; }
 .photo-flash.on { animation: photo-flash 0.6s ease-out; }
+/* the photo developing: a dimmed desk, a small wood card with a polaroid filling in */
+.photo-wait { position: absolute; inset: 0; z-index: 29; display: grid; place-items: center; background: rgba(12, 7, 3, 0.55); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+.photo-wait.on { opacity: 1; visibility: visible; }
+.pw-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 28px; border-radius: 14px; color: #f4e6cc;
+  background: repeating-linear-gradient(92deg, rgba(255, 220, 170, 0.06) 0 2px, transparent 2px 9px), linear-gradient(180deg, #6f4728, #5b3a22 45%, #4a2e1a);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.3), 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px #2e1b0e; }
+.pw-card p { margin: 0; font: 400 20px 'Patrick Hand', var(--sans); letter-spacing: 0.3px; }
+.pw-snap { position: relative; width: 46px; height: 56px; padding: 4px 4px 12px; border-radius: 3px; background: #f6efe2; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); transform: rotate(-4deg); }
+.pw-snap i { display: block; width: 100%; height: 100%; background: linear-gradient(160deg, #3a2a1c, #8a5a2e 55%, #e0a15a); animation: pw-develop 1.6s ease-in-out infinite alternate; }
+@keyframes pw-develop { from { opacity: 0.12; filter: saturate(0); } to { opacity: 1; filter: saturate(1); } }
+@media (prefers-reduced-motion: reduce) { .pw-snap i { animation: none; } }
 @keyframes photo-flash { 0%, 15% { opacity: 1; } 100% { opacity: 0; } }
 
 /* the "we moved to .com" note: once per visitor, bottom centre, over everything */

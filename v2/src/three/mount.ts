@@ -1953,6 +1953,12 @@ export async function mount(tour: HTMLElement) {
   const flashEl = document.createElement('div');
   flashEl.className = 'photo-flash';
   sticky.append(flashEl);
+  // while it's being made (a couple of seconds): a little card, the photo developing
+  const waitEl = document.createElement('div');
+  waitEl.className = 'photo-wait';
+  waitEl.setAttribute('role', 'status');
+  waitEl.innerHTML = `<div class="pw-card"><span class="pw-snap" aria-hidden="true"><i></i></span><p>Developing your photo…</p></div>`;
+  sticky.append(waitEl);
 
   play.onPhoto = () => {
     if (nameDlg.open || viewDlg.open) return;
@@ -2034,12 +2040,22 @@ export async function mount(tour: HTMLElement) {
   }
 
   async function takePhoto(who: string) {
+    waitEl.classList.add('on');
+    try {
+      await shoot(who);
+    } finally {
+      waitEl.classList.remove('on');
+    }
+  }
+  async function shoot(who: string) {
     await Promise.all(["64px 'Caveat Brush'", "700 40px 'Space Mono'"].map((f) => document.fonts.load(f).catch(() => {})));
     const screenMat = await photoScreen(); // (before anything's staged: nothing may wait once it is)
     sfx.shutter();
     flashEl.classList.remove('on');
     void flashEl.offsetWidth;
     flashEl.classList.add('on');
+    // let the card show before the render (which holds the page for a moment) starts
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
     // the shot: from the front of the desk, a touch above it, him in the middle
     const pcam = new THREE.PerspectiveCamera(PHOTO_SET.fov, PHOTO_W / PHOTO_H, 0.01, 30);
