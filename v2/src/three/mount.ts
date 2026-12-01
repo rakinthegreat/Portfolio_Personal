@@ -758,14 +758,18 @@ export async function mount(tour: HTMLElement) {
   hintEl.className = 'interact-hint';
   sticky.append(hintEl);
   let hintKey = '';
+  let dupeTimer = 0;
   const setHint = (id: string | null, mode: 'click' | 'key') => {
     const k = id ? `${mode}:${id}${id === 'mug' && mug.userData.tipped ? ':over' : ''}` : ''; // the hint drops once it tips
     if (k === hintKey) return;
     hintKey = k;
     // playing, next to the thing a card is about: its main button would say the same as the hint (Use the phone /
     // Use the phone), so the card drops it while the hint's up
-    captions.querySelectorAll('.cap-dupe').forEach((b) => b.classList.remove('cap-dupe'));
-    if (id && mode === 'key') captionEls[stops.findIndex((s) => s.id === id)]?.querySelector('.btn-solid')?.classList.add('cap-dupe');
+    // (it comes back only once the card has had time to fade out: dropped at once, it flashed up on the leaving card)
+    const dupe = id && mode === 'key' ? captionEls[stops.findIndex((s) => s.id === id)]?.querySelector('.btn-solid') : null;
+    dupe?.classList.add('cap-dupe');
+    clearTimeout(dupeTimer);
+    dupeTimer = window.setTimeout(() => captions.querySelectorAll('.cap-dupe').forEach((b) => b !== dupe && b.classList.remove('cap-dupe')), 450);
     if (id && mode === 'key' && DUAL[id]) {
       // each half is its own target: tapping "G Pick it up" picks it up (it used to always do the F one)
       hintEl.innerHTML = DUAL[id]
