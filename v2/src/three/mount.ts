@@ -473,6 +473,49 @@ export async function mount(tour: HTMLElement) {
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
     signScale: 0.44,
   };
+  // the name sign's corners (its planks, tiles and blocks at home), for keeping it in the opening shot
+  let signCorners: THREE.Vector3[] | null = null;
+  const fitCam = new THREE.PerspectiveCamera();
+  const fitV = new THREE.Vector3();
+  const fitFwd = new THREE.Vector3();
+  const fitRight = new THREE.Vector3();
+  const fitUp = new THREE.Vector3();
+  const SIGN_MARGIN = 0.94; // how close to the frame's edge it may come (NDC)
+  function keepSignInView(pos: THREE.Vector3, look: THREE.Vector3, weight: number) {
+    const { real, blocks } = desk.nameSign;
+    if (!real || weight <= 0) return;
+    if (!signCorners) {
+      real.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(real);
+      for (const k of blocks) b.expandByPoint(k.home);
+      signCorners = [new THREE.Vector3(b.min.x, b.max.y, b.max.z), new THREE.Vector3(b.min.x, b.min.y, b.max.z), new THREE.Vector3(b.max.x, b.max.y, b.max.z)];
+    }
+    fitCam.fov = camera.fov;
+    fitCam.aspect = camera.aspect;
+    fitCam.updateProjectionMatrix();
+    fitCam.position.copy(pos);
+    fitCam.lookAt(look);
+    fitCam.updateMatrixWorld();
+    fitCam.getWorldDirection(fitFwd);
+    fitRight.setFromMatrixColumn(fitCam.matrixWorld, 0);
+    fitUp.setFromMatrixColumn(fitCam.matrixWorld, 1);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(fitCam.fov / 2));
+    let dx = 0;
+    let dy = 0;
+    for (const c of signCorners) {
+      const depth = fitV.copy(c).sub(pos).dot(fitFwd);
+      if (depth <= 0) continue;
+      fitV.copy(c).project(fitCam);
+      // past the left edge: move the view left by exactly that much (a sideways slide keeps every depth the same)
+      if (fitV.x < -SIGN_MARGIN) dx = Math.min(dx, (fitV.x + SIGN_MARGIN) * tanV * fitCam.aspect * depth);
+      if (fitV.y > SIGN_MARGIN) dy = Math.max(dy, (fitV.y - SIGN_MARGIN) * tanV * depth);
+    }
+    if (dx || dy) {
+      fitV.copy(fitRight).multiplyScalar(dx * weight).addScaledVector(fitUp, dy * weight);
+      pos.add(fitV);
+      look.add(fitV);
+    }
+  }
   let PORTRAIT_TILT = 0.1; // how far up phones' opening shot looks (m, at the look point)
   const gateLook = new THREE.Vector3(-1.2, -0.2, 0.1);
   const gateAim = new THREE.Vector2(0.22, 0.55);
@@ -1488,6 +1531,11 @@ export async function mount(tour: HTMLElement) {
         const w = 1 - smooth(0, 1, progress);
         tmpP.z += 0.35 * w;
         tmpL.y += PORTRAIT_TILT * w;
+      } else if (progress < 1) {
+        // the wide shot, any other window: the name on the wall is never cut off. A narrower (or wider) window crops
+        // round the middle, so the sign, up at the top left, is the first thing lost: slide the view across (and up)
+        // just enough to keep it in, cropping from the right instead
+        keepSignInView(tmpP, tmpL, 1 - smooth(0, 1, progress));
       }
       if (flyT >= 0) {
         // flying to a clicked thing: eased in and out, lifted a little in the middle so it arcs over the desk
