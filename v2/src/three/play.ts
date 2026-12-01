@@ -9,6 +9,7 @@ import { Cat } from './cat';
 import { DESK, markText, type Box, type Knockable, type Prop, type ShelfBook } from './props';
 import { keycapLegend } from './textures';
 import { sfx } from '../sound';
+import { earn } from '../milestones';
 
 const WORD = 'CATNIP';
 // [x, z, surface y]: a parkour route up both sides
@@ -141,6 +142,7 @@ export class Play {
   // the clean-up mission: whatever broke up on the desk or a shelf has to go over the edge
   private spills: THREE.Mesh[] = [];
   private mission = { on: false, left: -1 };
+  private potMess = false; // the flower pot broke up there: clearing it all is a milestone
   private books: Scratched[] = [];
   private scratchT = 0;
   private thoughtEl: HTMLElement;
@@ -1038,6 +1040,8 @@ export class Play {
     b.resting = true;
     b.vel.set(0, 0, 0);
     const pot = b.k.name === 'pot';
+    earn(pot ? 'pot' : 'mice');
+    if (pot && hardFloor > FLOOR) this.potMess = true;
     if (pot) {
       sfx.potBreak();
       // a spill of soil on whatever it broke on
@@ -1176,6 +1180,8 @@ export class Play {
         this.scene.remove(s);
         return false;
       });
+      if (this.potMess) earn('pot-clean');
+      this.potMess = false;
       sfx.win();
       this.toast('Mission complete: the desk is clean. (The floor is not.)');
       this.think(['Spotless.', 'Tidy desk, tidy mind.', 'You\'re welcome.'][Math.floor(Math.random() * 3)]);
@@ -1463,6 +1469,7 @@ export class Play {
   /** The mug's gone over: the coffee leaves it and spreads into a puddle on whatever is below. */
   private spill(b: Body) {
     b.spilled = true;
+    earn('spill');
     const m = b.k.mesh;
     m.userData.spilled = true;
     const coffee = m.getObjectByName('coffee');
@@ -1893,6 +1900,7 @@ export class Play {
     this.tissuesLeft--;
     this.tissuesPulled++;
     if (this.tissuesLeft <= 0) {
+      earn('tissues-empty');
       const peek = box.object.getObjectByName('tissuePeek');
       if (peek) peek.visible = false;
       this.think('Empty. Worth it.');
@@ -1922,6 +1930,7 @@ export class Play {
     b.resting = false;
     m.position.y += 0.012;
     sfx.crumple();
+    earn('toy');
     if (Math.random() < 0.5) this.think(['A ball!', 'Now it’s a toy.', 'Much better.'][Math.floor(Math.random() * 3)]);
   }
   /** A coffee puddle on his level, under his chin: something to mop up. */
@@ -1949,6 +1958,7 @@ export class Play {
       h.soaked = true;
       (h.k.mesh as THREE.Mesh).material = this.soakedMat;
     }
+    earn('wipe');
     sfx.purr();
     this.think(['All clean.', 'You’re welcome.', 'Cleaned it. Sort of.'][Math.floor(Math.random() * 3)]);
   }
@@ -2004,6 +2014,7 @@ export class Play {
     this.vel.set(0, 0, 0);
     this.cat.scratch();
     sfx.scratch();
+    earn('scratch');
     const b = s.b;
     if (!s.canvas) {
       s.canvas = document.createElement('canvas');

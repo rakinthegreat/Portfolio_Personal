@@ -3,6 +3,8 @@
 // so the code stays sharp enough to scan. The controls work: play runs the bar, ⏮ / ⏭ jump.
 // Until it's unlocked it's a digital clock showing local time: setting its six slots (HH:MM AM) to the
 // right word blows the clock apart and shows the song. The unlock lasts for the browser session.
+import { earn } from '../milestones';
+
 export const PLAQUE_PX = 600; // 600 × 1000 CSS px (3:5)
 const LEN = 3 * 60 + 18; // the song's length (its Spotify version: 3:18)
 /** The song on Spotify: the plaque's own version */
@@ -225,6 +227,7 @@ export function buildDeskClock(heightPx: number, onBlast: () => void) {
       } catch {
         /* ignore */
       }
+      earn('song');
       onBlast();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700);
   };

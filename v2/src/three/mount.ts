@@ -19,6 +19,7 @@ import { buildCalculator, CALC_PX } from './calculator';
 import { buildDeskClock, buildPlaque, CLOCK_PX, PLAQUE_PX, plaqueUnlocked } from './plaque';
 import { sfx, soundOn, setSound } from '../sound';
 import { describeStats, fetchServerStats } from '../stats';
+import { topMilestones } from '../milestones';
 
 type Project = (typeof content.projects)[number] & { previewUrl?: string; mobile?: boolean };
 const projects = content.projects as Project[];
@@ -2422,6 +2423,44 @@ export async function mount(tour: HTMLElement) {
     g.moveTo(PHOTO_W / 2 - 70, SAFE_B - 47);
     g.quadraticCurveTo(PHOTO_W / 2, SAFE_B - 55, PHOTO_W / 2 + 70, SAFE_B - 46);
     g.stroke();
+
+    // the best three milestones earned so far, ticked, right-aligned up the right side above the tagline
+    const done = topMilestones(3);
+    if (done.length) {
+      const R = PHOTO_W - 48;
+      const LH = 52;
+      g.save();
+      g.textAlign = 'right';
+      g.textBaseline = 'middle';
+      g.font = "40px 'Caveat Brush', 'Patrick Hand', cursive";
+      const yOf = (i: number) => SAFE_B - 150 - (done.length - 1 - i) * LH;
+      // a soft dark patch behind it, so it reads over the sketch paper or the lamp's glare
+      const wide = Math.max(...done.map((d) => g.measureText(d).width)) + 70;
+      g.filter = 'blur(22px)';
+      g.fillStyle = 'rgba(18, 10, 4, 0.55)';
+      g.fillRect(R - wide - 10, yOf(0) - LH * 0.7, PHOTO_W - (R - wide - 10) + 40, LH * (done.length + 0.4));
+      g.filter = 'none';
+      g.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      g.shadowBlur = 12;
+      g.shadowOffsetY = 2;
+      done.forEach((title, i) => {
+        const y = yOf(i);
+        g.fillStyle = '#fbeed6';
+        g.fillText(title, R, y);
+        // a hand-drawn tick before it
+        const x = R - g.measureText(title).width - 22;
+        g.strokeStyle = '#f2b866';
+        g.lineWidth = 5;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        g.beginPath();
+        g.moveTo(x - 14, y + 1);
+        g.lineTo(x - 5, y + 10);
+        g.lineTo(x + 10, y - 12);
+        g.stroke();
+      });
+      g.restore();
+    }
 
     shotName = stampName(new Date());
     shot = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92));

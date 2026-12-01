@@ -2,6 +2,7 @@
 // Pads pop up left, right or high; punch them to bring the stress meter down before the bell.
 // Stress creeps up on its own, misses and wild swings add to it, and red ✕ pads must be left alone.
 import { sfx } from './sound';
+import { earn } from './milestones';
 
 const W = 160;
 const H = 144;
@@ -93,6 +94,7 @@ function build() {
       wait = 0.12 + Math.random() * 0.25;
       if (stress <= 0) {
         won = true;
+        earn('punch');
         sfx.win();
       }
     } else {
