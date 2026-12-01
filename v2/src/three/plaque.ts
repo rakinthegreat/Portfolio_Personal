@@ -1,10 +1,35 @@
 // The glass plaque by the Victus: a photo of the two of them (as pixel art), a song's progress bar at
-// 04:21, hand-drawn player controls and the song's Spotify code. Real HTML through a hole in the 3D glass,
+// 03:18, hand-drawn player controls and the song's Spotify code. Real HTML through a hole in the 3D glass,
 // so the code stays sharp enough to scan. The controls work: play runs the bar, ⏮ / ⏭ jump.
 // Until it's unlocked it's a digital clock showing local time: setting its six slots (HH:MM AM) to the
 // right word blows the clock apart and shows the song. The unlock lasts for the browser session.
 export const PLAQUE_PX = 600; // 600 × 1000 CSS px (3:5)
-const LEN = 4 * 60 + 21;
+const LEN = 3 * 60 + 18; // the song's length (its Spotify version: 3:18)
+/** The song on Spotify: the plaque's own version */
+const SPOTIFY_URI = 'spotify:track:2MRJ3Oqb5yAONPvQyoWnQ9';
+
+// Spotify's embed player, driven from the plaque's own controls: loaded on the first press of play. Signed in to
+// Spotify in this browser, it plays the whole song; otherwise Spotify's 30-second preview
+interface SpotifyController {
+  play(): void;
+  togglePlay(): void;
+  seek(seconds: number): void;
+  pause(): void;
+  addListener(ev: 'playback_update', cb: (e: { data: { isPaused: boolean; isBuffering: boolean; position: number; duration: number } }) => void): void;
+  addListener(ev: 'ready', cb: () => void): void;
+}
+interface SpotifyIframeApi {
+  createController(el: HTMLElement, opts: { uri: string; width?: string | number; height?: string | number }, cb: (c: SpotifyController) => void): void;
+}
+let spotifyApi: Promise<SpotifyIframeApi> | null = null;
+const loadSpotify = () =>
+  (spotifyApi ??= new Promise<SpotifyIframeApi>((resolve) => {
+    (window as unknown as { onSpotifyIframeApiReady: (api: SpotifyIframeApi) => void }).onSpotifyIframeApiReady = resolve;
+    const sc = document.createElement('script');
+    sc.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    sc.async = true;
+    document.head.append(sc);
+  }));
 const UNLOCK_KEY = 'plaque-unlocked';
 const WORD = 'ARSHIA';
 
@@ -25,7 +50,7 @@ export function buildPlaque() {
   el.innerHTML = `
     <div class="pq-photo"><img src="/plaque/us.jpg" alt="The two of them sitting together in a garden, drawn as pixel art" draggable="false"></div>
     <div class="pq-track"><span class="pq-fill" data-fill></span><span class="pq-knob" data-knob></span></div>
-    <p class="pq-time" data-time>04:21</p>
+    <p class="pq-time" data-time>03:18</p>
     <div class="pq-ctl">
       <button type="button" data-prev aria-label="Back to the start"><svg viewBox="0 0 48 40"><path d="M8 4v32" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M42 5L13 20l29 15z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button type="button" class="pq-play" data-play aria-label="Play"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="currentColor"/><path data-icon d="M25 18v28l22-14z" fill="#e9ecef"/></svg></button>
@@ -40,12 +65,50 @@ export function buildPlaque() {
   let t = 0;
   let playing = false;
   let last = 0;
+  let len = LEN; // the song's length: Spotify's own, once it's playing
+  // the Spotify player: a small card that slides up at the bottom of the screen the first time play is pressed
+  let spotify: SpotifyController | null = null;
+  let dock: HTMLElement | null = null;
+  const openSpotify = async () => {
+    if (dock) {
+      dock.classList.add('on');
+      return;
+    }
+    dock = document.createElement('div');
+    dock.className = 'pq-spotify';
+    dock.innerHTML = `<button type="button" class="pq-sp-x" aria-label="Close the player">✕</button><div></div>`;
+    document.body.append(dock);
+    requestAnimationFrame(() => dock!.classList.add('on'));
+    dock.querySelector('.pq-sp-x')!.addEventListener('click', () => {
+      spotify?.pause();
+      dock!.classList.remove('on');
+    });
+    const api = await loadSpotify();
+    api.createController(dock.lastElementChild as HTMLElement, { uri: SPOTIFY_URI, width: '100%', height: 80 }, (c) => {
+      spotify = c;
+      c.addListener('playback_update', (e) => {
+        playing = !e.data.isPaused;
+        t = e.data.position / 1000;
+        if (e.data.duration) len = e.data.duration / 1000;
+        paint();
+      });
+      c.addListener('ready', () => c.play());
+    });
+  };
+  /** Pause the song and put the player away (pause pressed, Esc, or the plaque gone from view) */
+  const stop = () => {
+    if (spotify && playing) spotify.pause();
+    dock?.classList.remove('on');
+  };
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') stop();
+  });
   const paint = () => {
-    const k = Math.min(1, t / LEN);
+    const k = Math.min(1, t / len);
     fill.style.width = `${k * 100}%`;
     knob.style.left = `${k * 100}%`;
     knob.style.opacity = playing || t > 0 ? '1' : '0';
-    time.textContent = playing || t > 0 ? `${mmss(t)} / 04:21` : '04:21';
+    time.textContent = playing || t > 0 ? `${mmss(t)} / ${mmss(len)}` : mmss(len);
     icon.setAttribute('d', playing ? 'M22 18h7v28h-7zM35 18h7v28h-7z' : 'M25 18v28l22-14z');
     playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
   };
@@ -63,6 +126,20 @@ export function buildPlaque() {
   el.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
+    if (!spotify && b.hasAttribute('data-play')) return void openSpotify(); // (plays once it's loaded)
+    if (spotify) {
+      // the controls drive Spotify; its updates move the bar. Pause puts the player away; play brings it back
+      if (b.hasAttribute('data-play')) {
+        if (playing) return stop();
+        dock?.classList.add('on');
+        spotify.play();
+        return;
+      }
+      dock?.classList.add('on');
+      if (b.hasAttribute('data-prev')) spotify.seek(0);
+      else if (b.hasAttribute('data-next')) spotify.seek(Math.max(0, len - 1));
+      return;
+    }
     if (b.hasAttribute('data-play')) {
       if (t >= LEN) t = 0;
       playing = !playing;
@@ -77,7 +154,7 @@ export function buildPlaque() {
   });
   paint();
   const key = (k: 'play' | 'prev' | 'next') => el.querySelector<HTMLElement>(`[data-${k}]`)?.click();
-  return { el, key };
+  return { el, key, stop, isPlaying: () => playing || !!dock?.classList.contains('on') };
 }
 
 export const plaqueUnlocked = isUnlocked;

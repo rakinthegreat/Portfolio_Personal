@@ -375,6 +375,7 @@ export async function mount(tour: HTMLElement) {
   const calc = buildCalculator();
   screens.addPanel(desk.calcFace, desk.CALC_W, CALC_PX, calc.el);
   const plaque = buildPlaque();
+  const plaqueAt = new THREE.Vector3();
   screens.addPanel(desk.plaqueFace, desk.PLQ_W, PLAQUE_PX, plaque.el);
   // until it's unlocked (this browser session), an ordinary desk clock stands where the plaque goes;
   // setting it to the right word blows it apart (blastClock, below) and the plaque rises in its place
@@ -1631,6 +1632,11 @@ export async function mount(tour: HTMLElement) {
       }
     }
     play.placeThought(camera, sticky.clientWidth, sticky.clientHeight);
+    // the plaque's song stops (and its player goes) once the plaque's out of the frame: scrolled on, flown away
+    if (plaque.isPlaying()) {
+      desk.plaqueFace.getWorldPosition(plaqueAt).project(camera);
+      if (!desk.plaque.visible || plaqueAt.z > 1 || Math.abs(plaqueAt.x) > 1.05 || Math.abs(plaqueAt.y) > 1.05) plaque.stop();
+    }
     (desk.lampBeam.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
     // the Pavilion's drive light: bursts of Docker writes
     desk.serverLed.emissiveIntensity = Math.sin(t * 23) * Math.sin(t * 3.7) > 0.25 ? 2.2 : 0.05;
@@ -2128,7 +2134,7 @@ export async function mount(tour: HTMLElement) {
       g.fill();
       g.font = "400 26px 'Patrick Hand', 'Space Mono', cursive";
       g.textBaseline = 'top';
-      g.fillText('04:21', px + 8, ty + 19);
+      g.fillText('03:18', px + 8, ty + 19);
       // ⏮  ▶  ⏭
       const cy = ty + 120;
       g.beginPath();

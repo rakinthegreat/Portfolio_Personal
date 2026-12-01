@@ -772,3 +772,11 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 .domain-toast button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(244, 230, 204, 0.1); color: inherit; font: inherit; cursor: pointer; }
 .domain-toast button:hover { background: rgba(244, 230, 204, 0.2); }
 @media (prefers-reduced-motion: reduce) { .domain-toast { transition: none; } }
+
+/* TRIAL: the plaque's song through Spotify's embed player, a small card at the bottom of the screen */
+.pq-spotify { position: fixed; left: 50%; bottom: 16px; z-index: 1200; width: min(380px, calc(100vw - 24px)); padding: 8px 8px 4px; border-radius: 16px;
+  background: linear-gradient(180deg, #6f4728, #4a2e1a); box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.3), 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px #2e1b0e;
+  transform: translate(-50%, calc(100% + 24px)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pq-spotify.on { transform: translate(-50%, 0); }
+.pq-spotify iframe { display: block; border: 0; border-radius: 12px; }
+.pq-sp-x { position: absolute; top: -12px; right: -10px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #f4e6cc; color: #3a2616; font: 700 13px/1 var(--sans); cursor: pointer; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); }
