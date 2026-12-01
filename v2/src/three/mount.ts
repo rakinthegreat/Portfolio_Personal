@@ -466,6 +466,8 @@ export async function mount(tour: HTMLElement) {
     face: [-1, 0.5] as [number, number],
     /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
     lampDim: 0.2,
+    /** a very faint fill added to the room's ambient light, so the wall and shelves don't sink into black with the lamp down */
+    ambient: 0.25,
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -2005,7 +2007,8 @@ export async function mount(tour: HTMLElement) {
       }
     }
     // the lamp's light turned down for the shot (his white coat burns out under it)
-    const lampWas = [desk.lampLight.intensity, desk.lampGlow.intensity];
+    const lampWas = [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity];
+    hemi.intensity += PHOTO_SET.ambient;
     desk.lampLight.intensity *= PHOTO_SET.lampDim;
     desk.lampGlow.intensity *= PHOTO_SET.lampDim;
     // the camera's taking the photo, so it isn't in it: where it lay, the logo burned into the desk shows instead
@@ -2112,7 +2115,7 @@ export async function mount(tour: HTMLElement) {
       scene.remove(blocks);
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
       if (sony) sony.visible = sonyVis;
-      [desk.lampLight.intensity, desk.lampGlow.intensity] = lampWas;
+      [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity] = lampWas;
       if (burn) {
         scene.remove(burn);
         burn.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
