@@ -1640,7 +1640,7 @@ export class Play {
     };
     // mouth-sized things only: not the mug or the pot, and not the computer mouse
     for (const b of this.bodies)
-      if (!b.broken && b.k.radius <= 0.032 && b.k.name !== 'mug' && b.k.name !== 'pot' && b.k.name !== 'mouse' && b.k.name !== 'camera') // (the camera's too big for his mouth)
+      if (!b.broken && b.k.radius <= 0.032 && b.k.name !== 'mug' && b.k.name !== 'pot' && b.k.name !== 'mouse')
         consider(b.k.mesh, () => ({ m: b.k.mesh, r: b.k.radius, lie: b.lie, body: b }));
     for (const bit of this.bits)
       if (!bit.carried) {
@@ -1659,7 +1659,7 @@ export class Play {
       return;
     }
     const b = this.reachable();
-    if (b) this.pick = { b, phase: 'approach', t: 0, bend: 0, stuck: 0 };
+    if (b && b.body?.k.name !== 'camera') this.pick = { b, phase: 'approach', t: 0, bend: 0, stuck: 0 }; // (the camera: too big for his mouth, F takes a photo)
   }
   /** Measured off the rig: [bend, mouth height above his feet, mouth distance ahead of him]. The deeper he
    *  bends, the lower and the closer in his mouth comes, so both are read off this for the object's height. */
