@@ -2228,6 +2228,9 @@ export async function mount(tour: HTMLElement) {
     const standFace = (desk.plaque.visible ? desk.plaqueFace : desk.clockFace) as THREE.Mesh;
     const standFaceMat = standFace.material;
     standFace.material = plaqueMat ?? photoClock();
+    // kept out of the paint, like the desk's lettering: the clock's digits and the plaque's photo and code stay sharp
+    const standFaceCrisp = standFace.layers.isEnabled(TEXT_LAYER);
+    standFace.layers.enable(TEXT_LAYER);
     // and the name sign (its smaller copy) up on the wall behind the laptop, where the frame shows the wall
     const sign = desk.nameSign.copy;
     const signWas = sign && { pos: sign.position.clone(), scale: sign.scale.x, vis: sign.visible };
@@ -2328,6 +2331,7 @@ export async function mount(tour: HTMLElement) {
       standing.updateMatrixWorld(true);
       if (standFace.material !== plaqueMat) (standFace.material as THREE.MeshBasicMaterial).map?.dispose();
       standFace.material = standFaceMat;
+      if (!standFaceCrisp) standFace.layers.disable(TEXT_LAYER);
       [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity] = lampWas;
       fairy.position.copy(fairyWas.pos);
       fairy.intensity = fairyWas.intensity;
