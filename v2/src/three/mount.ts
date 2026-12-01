@@ -467,10 +467,14 @@ export async function mount(tour: HTMLElement) {
     /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
     lampDim: 0.2,
     /** a very faint fill added to the room's ambient light, so the wall and shelves don't sink into black with the lamp down */
-    ambient: 0.45,
+    ambient: 0.8,
     /** and a soft warm fill up at the back (the shelf's fairy light, borrowed for the shot), so the Proyash kitty and the
      *  name sign behind the laptop don't sit in the dark: where (world), how bright, how far it reaches */
-    backFill: { at: [-0.27, 0.5, -0.38] as [number, number, number], intensity: 5, distance: 0.85 },
+    backFill: { at: [-0.27, 0.5, -0.38] as [number, number, number], intensity: 9, distance: 0.95 },
+    /** then the darks lifted in the photo itself (a gamma on the shadows, bright tones untouched): full strength at the
+     *  top, fading to `liftLow` at the bottom, so the back wall and shelf open up without washing out the desk */
+    lift: 0.65,
+    liftLow: 0.25,
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -745,7 +749,8 @@ export async function mount(tour: HTMLElement) {
     wipe: [['F', 'Wipe up the coffee'], ['G', 'Drop it']],
   };
   const PLAY_ONLY_IDS = new Set(['tissues']); // nothing happens clicking these on the tour
-  const PLAY_ONLY: Record<string, string> = { mug: 'Walk into the mug to knock it over', basket: touchOnly ? 'Tap Stop playing to nap' : 'Press E to stop playing and nap', pinboard: 'Read the pinboard from the plank' };
+  // (phones: no nap hint by the basket, the Stop playing button is right there)
+  const PLAY_ONLY: Record<string, string> = { mug: 'Walk into the mug to knock it over', ...(touchOnly ? {} : { basket: 'Press E to stop playing and nap' }), pinboard: 'Read the pinboard from the plank' };
   const hintEl = document.createElement('button');
   hintEl.type = 'button';
   hintEl.className = 'interact-hint';
@@ -766,7 +771,7 @@ export async function mount(tour: HTMLElement) {
     // a mug that's already over has nothing more to offer; tissues only do anything while playing
     if ((id === 'mug' && mug.userData.tipped) || (id && mode === 'click' && PLAY_ONLY_IDS.has(id))) id = null;
     // phones: no hint buttons for the pinboard or the socials books (you read the one, tap a spine on the other)
-    if (touchOnly && (id === 'pinboard' || id === 'socials')) id = null;
+    if (touchOnly && (id === 'pinboard' || id === 'socials' || (id === 'basket' && mode === 'key'))) id = null; // (or the basket, while playing)
     const h = id ? HINTS[id] ?? (id.startsWith('social:') ? ([`Visit ${id.slice(7)}`, false] as [string, boolean]) : null) : null;
     if (!h) {
       hintEl.classList.remove('on');
@@ -2210,7 +2215,20 @@ export async function mount(tour: HTMLElement) {
       const src = (PHOTO_H - 1 - y) * PHOTO_W * 4;
       img.data.set(pixels.subarray(src, src + PHOTO_W * 4), y * PHOTO_W * 4);
     }
-    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+    {
+      const lut = new Float32Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = 255 * (v / 255) ** PHOTO_SET.lift - v; // how much each level lifts
+      const d = img.data;
+      for (let y = 0; y < PHOTO_H; y++) {
+        const w = 1 - (1 - PHOTO_SET.liftLow) * (y / PHOTO_H);
+        for (let i = y * PHOTO_W * 4, e = i + PHOTO_W * 4; i < e; i += 4) {
+          d[i] += lut[d[i]] * w;
+          d[i + 1] += lut[d[i + 1]] * w;
+          d[i + 2] += lut[d[i + 2]] * w;
+          d[i + 3] = 255;
+        }
+      }
+    }
     rg.putImageData(img, 0, 0);
     // the saved photo is twice that (2160 × 3840): the painted scene scaled up smoothly (it's soft anyway), and the
     // tagline drawn at the full size, so its lettering comes out sharp

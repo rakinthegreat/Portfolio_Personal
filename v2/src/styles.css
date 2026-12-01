@@ -622,6 +622,8 @@ html[data-view='desk'] .cvd-keys { color: #8a6a48; }
 /* playing, with a keyboard: the caption sits up clear of the key strip along the bottom; in a short window it keeps
    just its number, title and buttons, so it (and the action hint above it) still fit */
 .playing .tour-caption { bottom: 64px; }
+/* the basket's card is just "Play as Mi Mao": nothing to offer once he's playing */
+.playing .tour-caption:has([data-act='play']) { display: none; }
 @media (max-height: 860px) {
   .playing .tour-caption { padding: 14px 18px; }
   .playing .tour-caption p:not(.cap-num) { display: none; }
