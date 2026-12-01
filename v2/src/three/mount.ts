@@ -19,7 +19,7 @@ import { buildCalculator, CALC_PX } from './calculator';
 import { buildDeskClock, buildPlaque, CLOCK_PX, PLAQUE_PX, plaqueUnlocked } from './plaque';
 import { sfx, soundOn, setSound } from '../sound';
 import { describeStats, fetchServerStats } from '../stats';
-import { topMilestones } from '../milestones';
+import { earn, topMilestones } from '../milestones';
 
 type Project = (typeof content.projects)[number] & { previewUrl?: string; mobile?: boolean };
 const projects = content.projects as Project[];
@@ -634,6 +634,7 @@ export async function mount(tour: HTMLElement) {
     const d = Math.max(h / 2 / t, w / 2 / (t * camera.aspect)) * (onClock ? 1.9 : 1.3);
     focusPos.copy(focusLook).addScaledVector(n, d);
     focused = which;
+    if (which === 'phone' || which === 'laptop') earn(which);
     focusKeys.innerHTML = FOCUS_KEYS[which]();
     cat.root.visible = false; // out of the way while you use the screen
     tour.classList.add('screen-focus');
@@ -698,6 +699,7 @@ export async function mount(tour: HTMLElement) {
     printShown = false;
     desk.paper.visible = true;
     sfx.print(PRINT_SECS);
+    earn('print');
   };
 
   // ── play mode ──

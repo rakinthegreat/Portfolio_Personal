@@ -16,6 +16,9 @@ const LIST: Milestone[] = [
   { id: 'scratch', tier: 'common', title: 'Scratched the books' },
   { id: 'pot-clean', tier: 'common', title: 'Broke and cleaned up the flower pot', over: 'pot' },
   { id: 'pot', tier: 'common', title: 'Broke the flower pot' },
+  { id: 'phone', tier: 'common', title: 'Used the smartphone' },
+  { id: 'laptop', tier: 'common', title: 'Explored the projects on laptop' },
+  { id: 'print', tier: 'common', title: 'Printed the resume' },
 ];
 
 const KEY = 'milestones-v1';
