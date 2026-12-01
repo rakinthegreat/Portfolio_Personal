@@ -468,6 +468,9 @@ export async function mount(tour: HTMLElement) {
     lampDim: 0.2,
     /** a very faint fill added to the room's ambient light, so the wall and shelves don't sink into black with the lamp down */
     ambient: 0.45,
+    /** and a soft warm fill up at the back (the shelf's fairy light, borrowed for the shot), so the Proyash kitty and the
+     *  name sign behind the laptop don't sit in the dark: where (world), how bright, how far it reaches */
+    backFill: { at: [-0.27, 0.5, -0.38] as [number, number, number], intensity: 5, distance: 0.85 },
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -730,6 +733,7 @@ export async function mount(tour: HTMLElement) {
     socials: ['Visit a profile (1–4 for the rest)', true],
     book: ['Scratch the book', true],
     pickup: ['Pick it up', true],
+    camera: ['Take a photo', true],
     drop: ['Drop it', true],
     tissues: ['Pull out a tissue', true],
     wipe: ['Wipe up the coffee', true],
@@ -738,7 +742,6 @@ export async function mount(tour: HTMLElement) {
   const DUAL: Record<string, [string, string][]> = {
     tissue: [['F', 'Scrunch it into a ball'], ['G', 'Pick it up']], // the first is what tapping the hint does
     ball: [['F', 'Bat it'], ['G', 'Pick it up']],
-    camera: [['F', 'Take a photo'], ['G', 'Pick it up']],
     wipe: [['F', 'Wipe up the coffee'], ['G', 'Drop it']],
   };
   const PLAY_ONLY_IDS = new Set(['tissues']); // nothing happens clicking these on the tour
@@ -2063,6 +2066,12 @@ export async function mount(tour: HTMLElement) {
     // the lamp's light turned down for the shot (his white coat burns out under it)
     const lampWas = [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity];
     hemi.intensity += PHOTO_SET.ambient;
+    const fairy = desk.fairyLight;
+    const fairyWas = { pos: fairy.position.clone(), intensity: fairy.intensity, distance: fairy.distance };
+    fairy.position.copy(fairy.parent ? fairy.parent.worldToLocal(new THREE.Vector3(...PHOTO_SET.backFill.at)) : new THREE.Vector3(...PHOTO_SET.backFill.at));
+    fairy.intensity = PHOTO_SET.backFill.intensity;
+    fairy.distance = PHOTO_SET.backFill.distance;
+    fairy.updateMatrixWorld(); // (lights are lit from their world matrix: moved, it has to be refreshed)
     desk.lampLight.intensity *= PHOTO_SET.lampDim;
     desk.lampGlow.intensity *= PHOTO_SET.lampDim;
     // the camera's taking the photo, so it isn't in it: where it lay, the logo burned into the desk shows instead
@@ -2170,6 +2179,10 @@ export async function mount(tour: HTMLElement) {
       pinCards.forEach((c, i) => (c.mesh.material = cardMats[i]));
       if (sony) sony.visible = sonyVis;
       [desk.lampLight.intensity, desk.lampGlow.intensity, hemi.intensity] = lampWas;
+      fairy.position.copy(fairyWas.pos);
+      fairy.intensity = fairyWas.intensity;
+      fairy.distance = fairyWas.distance;
+      fairy.updateMatrixWorld();
       if (burn) {
         scene.remove(burn);
         burn.traverse((o) => (o as THREE.Mesh).geometry?.dispose());

@@ -16,7 +16,15 @@ const SOCIALS = content.socials;
 export interface Box { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number; wall?: boolean }
 export interface Prop { id: string; object: THREE.Object3D; anchor: THREE.Vector3 }
 export interface ShelfBook { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; w: number; h: number; d: number; x: number; front: number }
-export interface Knockable { mesh: THREE.Object3D; radius: number; name?: string; roll?: number }
+export interface Knockable {
+  mesh: THREE.Object3D;
+  radius: number;
+  name?: string;
+  roll?: number;
+  /** a flat thing much wider than it is tall (the camera): its half width and half depth (local x, z), so it collides
+   *  by its footprint, not just by its thin collision sphere */
+  foot?: [number, number];
+}
 
 /** What the letter blocks can spell (the photo's name blocks are filtered to these) */
 export const LETTER_SET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&.-!?';
@@ -1552,6 +1560,7 @@ export function buildDesk(M: Materials, aniso: number) {
     cam.rotation.y = 0.25;
     shadowed(cam);
     knock(cam, H / 2, CAMERA_AT[0], 0, CAMERA_AT[1], 'camera'); // between the Victus and the tissue box
+    knockables[knockables.length - 1].foot = [W / 2, D / 2];
   }
 
   return { root, props, boxes, knockables, logoDecal: () => logoDecal(), nameSign, shelfBooks, serverLed, basketSpot, lampLight, lampGlow, lampBeam, fairyLight, keyMat, pinCards, PIN_W, laptopScreen, SCR_W, phoneScreen, PH_W, calcFace, CALC_W, plaqueFace, PLQ_W, plaque, deskClock, clockFace, clockSetBtn, CLOCK_FACE_W, CLOCK_FACE_H, clockMat, paper, printer, windowMesh: win };

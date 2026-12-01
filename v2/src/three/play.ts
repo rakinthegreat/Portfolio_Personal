@@ -126,6 +126,7 @@ export class Play {
   private tmpV = new THREE.Vector3();
   private tmpW = new THREE.Vector3();
   private tmpQ = new THREE.Quaternion();
+  private tmpM4 = new THREE.Matrix4();
   private tmpQ2 = new THREE.Quaternion(); // just shoved something off: he watches it go, no hissing at the edge
   private backoff: { t: number; dir: THREE.Vector2; hissFirst?: boolean; lines?: string[]; quiet?: boolean } | null = null; // reverse-walking away from an edge before the hiss
   private meowCool = 0;
@@ -1282,6 +1283,15 @@ export class Play {
       const steps = Math.min(8, Math.max(1, Math.ceil((b.vel.length() * dt + G * dt * dt) / Math.max(0.008, r * 0.8))));
       const h = dt / steps;
       let hard = false;
+      // a flat thing collides by its footprint: how far it reaches along x and z as it's turned right now
+      let ex = 0;
+      let ez = 0;
+      if (b.k.foot) {
+        const e = this.tmpM4.makeRotationFromQuaternion(m.quaternion).elements; // (column-major)
+        const [fx2, fz2] = b.k.foot;
+        ex = Math.abs(e[0]) * fx2 + Math.abs(e[8]) * fz2;
+        ez = Math.abs(e[2]) * fx2 + Math.abs(e[10]) * fz2;
+      }
       for (let st = 0; st < steps; st++) {
         b.vel.y -= G * h;
         if (b.k.name === 'tissue' && !b.onSurf) {
@@ -1293,21 +1303,41 @@ export class Play {
         m.position.addScaledVector(b.vel, h);
         // collide with boxes: push out along the shallowest axis
         for (const box of this.boxes) {
-          const cx = Math.max(box.minX, Math.min(m.position.x, box.maxX));
+          // (grown by the footprint, so its edges stop at the box rather than its middle)
+          const cx = Math.max(box.minX - ex, Math.min(m.position.x, box.maxX + ex));
           const cy = Math.max(box.minY, Math.min(m.position.y, box.maxY));
-          const cz = Math.max(box.minZ, Math.min(m.position.z, box.maxZ));
+          const cz = Math.max(box.minZ - ez, Math.min(m.position.z, box.maxZ + ez));
           const dx = m.position.x - cx;
           const dy = m.position.y - cy;
           const dz = m.position.z - cz;
           const d2 = dx * dx + dy * dy + dz * dz;
           if (d2 >= r * r) continue;
-          const d = Math.sqrt(d2) || 1e-4;
-          const nx = dx / d;
-          const ny = d2 > 0 ? dy / d : 1;
-          const nz = dz / d;
-          m.position.x += nx * (r - d);
-          m.position.y += ny * (r - d);
-          m.position.z += nz * (r - d);
+          let nx: number;
+          let ny: number;
+          let nz: number;
+          if (d2 > 1e-12) {
+            const d = Math.sqrt(d2);
+            nx = dx / d;
+            ny = dy / d;
+            nz = dz / d;
+            m.position.x += nx * (r - d);
+            m.position.y += ny * (r - d);
+            m.position.z += nz * (r - d);
+          } else {
+            // its centre got right inside (a fast throw, or a wide thing's footprint): out through the nearest face,
+            // not always upward (which had it climb over whatever it hit)
+            const { x, y, z } = m.position;
+            const faces = [box.minX - ex - x, box.maxX + ex - x, box.minY - y, box.maxY - y, box.minZ - ez - z, box.maxZ + ez - z];
+            let best = 0;
+            for (let f = 1; f < 6; f++) if (Math.abs(faces[f]) < Math.abs(faces[best])) best = f;
+            nx = best === 0 ? -1 : best === 1 ? 1 : 0;
+            ny = best === 2 ? -1 : best === 3 ? 1 : 0;
+            nz = best === 4 ? -1 : best === 5 ? 1 : 0;
+            const out = faces[best] + (faces[best] < 0 ? -r : r);
+            if (nx) m.position.x += out;
+            else if (ny) m.position.y += out;
+            else m.position.z += out;
+          }
           const vn = b.vel.x * nx + b.vel.y * ny + b.vel.z * nz;
           if (b.k.name === 'pot' && !b.broken && ny > 0.6 && vn < -1.4) hard = true;
           if (vn < 0) {
@@ -1610,7 +1640,7 @@ export class Play {
     };
     // mouth-sized things only: not the mug or the pot, and not the computer mouse
     for (const b of this.bodies)
-      if (!b.broken && b.k.radius <= 0.032 && b.k.name !== 'mug' && b.k.name !== 'pot' && b.k.name !== 'mouse')
+      if (!b.broken && b.k.radius <= 0.032 && b.k.name !== 'mug' && b.k.name !== 'pot' && b.k.name !== 'mouse' && b.k.name !== 'camera') // (the camera's too big for his mouth)
         consider(b.k.mesh, () => ({ m: b.k.mesh, r: b.k.radius, lie: b.lie, body: b }));
     for (const bit of this.bits)
       if (!bit.carried) {
@@ -1938,7 +1968,7 @@ export class Play {
     const r = this.reachable();
     if (r?.body?.k.name === 'tissue' && !r.body.soaked) return 'tissue'; // G pick up · F scrunch
     if (r?.body?.k.name === 'ball') return 'ball'; // G pick up · F bat
-    if (r?.body?.k.name === 'camera') return 'camera'; // F take a photo · G pick up
+    if (r?.body?.k.name === 'camera') return 'camera'; // F take a photo (too big to carry)
     if (r) return 'pickup';
     if (this.facingBook(pos)) return 'book';
     if (this.nearProp === 'tissues' && this.tissuesLeft <= 0) return null;
