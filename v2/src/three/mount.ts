@@ -467,7 +467,7 @@ export async function mount(tour: HTMLElement) {
     /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
     lampDim: 0.2,
     /** a very faint fill added to the room's ambient light, so the wall and shelves don't sink into black with the lamp down */
-    ambient: 0.25,
+    ambient: 0.45,
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -1918,7 +1918,13 @@ export async function mount(tour: HTMLElement) {
   keepKeys(viewDlg);
   document.body.append(viewDlg);
   let shot: Blob | null = null;
-  const shotName = 'rakins-desk-mi-mao.png';
+  /** the saved file: rakins-desk-mi-mao-2026-12-01_21-04-33.jpg (when it was taken, local time). A JPEG: at 2160 × 3840
+   *  a PNG runs to ~9 MB, too heavy to share; this is under 1 MB and the painted scene hides the compression */
+  let shotName = 'rakins-desk-mi-mao.jpg';
+  const stampName = (d: Date) => {
+    const z = (n: number) => String(n).padStart(2, '0');
+    return `rakins-desk-mi-mao-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}.jpg`;
+  };
   const save = () => {
     if (!shot) return;
     const a = document.createElement('a');
@@ -1931,7 +1937,7 @@ export async function mount(tour: HTMLElement) {
   viewDlg.querySelector('[data-save]')!.addEventListener('click', save);
   viewDlg.querySelector('[data-share]')!.addEventListener('click', async () => {
     if (!shot) return;
-    const file = new File([shot], shotName, { type: 'image/png' });
+    const file = new File([shot], shotName, { type: 'image/jpeg' });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], text: PHOTO_LINE });
@@ -2182,17 +2188,27 @@ export async function mount(tour: HTMLElement) {
     }
 
     // onto a canvas (upright; the screens' see-through holes come out as dark, switched-off screens)
-    const c = document.createElement('canvas');
-    c.width = PHOTO_W;
-    c.height = PHOTO_H;
-    const g = c.getContext('2d')!;
-    const img = g.createImageData(PHOTO_W, PHOTO_H);
+    const raw = document.createElement('canvas');
+    raw.width = PHOTO_W;
+    raw.height = PHOTO_H;
+    const rg = raw.getContext('2d')!;
+    const img = rg.createImageData(PHOTO_W, PHOTO_H);
     for (let y = 0; y < PHOTO_H; y++) {
       const src = (PHOTO_H - 1 - y) * PHOTO_W * 4;
       img.data.set(pixels.subarray(src, src + PHOTO_W * 4), y * PHOTO_W * 4);
     }
     for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
-    g.putImageData(img, 0, 0);
+    rg.putImageData(img, 0, 0);
+    // the saved photo is twice that (2160 × 3840): the painted scene scaled up smoothly (it's soft anyway), and the
+    // tagline drawn at the full size, so its lettering comes out sharp
+    const OUT = 2;
+    const c = document.createElement('canvas');
+    c.width = PHOTO_W * OUT;
+    c.height = PHOTO_H * OUT;
+    const g = c.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(raw, 0, 0, c.width, c.height);
+    g.scale(OUT, OUT); // (everything below is laid out in the 1080 × 1920 frame)
 
     // the tagline along the bottom, over a dark fade: what he did in brush lettering, where in amber type. It sits at
     // the foot of the middle 4:3 (the part a square-ish crop keeps), under his blocks
@@ -2206,9 +2222,9 @@ export async function mount(tour: HTMLElement) {
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
     g.save();
-    g.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    g.shadowBlur = 18;
-    g.shadowOffsetY = 4;
+    g.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    g.shadowBlur = 10;
+    g.shadowOffsetY = 3;
     g.fillStyle = '#fbeed6';
     g.font = "64px 'Caveat Brush', 'Patrick Hand', cursive";
     const said = PHOTO_LINE.replace(/\s+\S+$/, ''); // "I explored Rakin's desk at"
@@ -2228,7 +2244,8 @@ export async function mount(tour: HTMLElement) {
     g.quadraticCurveTo(PHOTO_W / 2, SAFE_B - 55, PHOTO_W / 2 + 70, SAFE_B - 46);
     g.stroke();
 
-    shot = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+    shotName = stampName(new Date());
+    shot = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92));
     if (!shot) return;
     const imgEl = viewDlg.querySelector<HTMLImageElement>('.pd-shot')!;
     if (imgEl.src) URL.revokeObjectURL(imgEl.src);
