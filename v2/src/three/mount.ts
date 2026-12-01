@@ -467,7 +467,9 @@ export async function mount(tour: HTMLElement) {
     /** the lamp's light is turned down to this for the shot (his white coat burns out under it) */
     lampDim: 0.2,
     /** where the desk clock (or the plaque) stands for the shot (x, z): just behind the logo burned where the camera was */
-    stand: [CAMERA_AT[0] - 0.01, CAMERA_AT[1] - 0.14] as [number, number],
+    stand: [CAMERA_AT[0] + 0.04, CAMERA_AT[1] - 0.14] as [number, number],
+    /** and which way it faces: straight out to the desk's front edge */
+    standYaw: 0,
     /** a very faint fill added to the room's ambient light, so the wall and shelves don't sink into black with the lamp down */
     ambient: 0.8,
     /** and a soft warm fill up at the back (the lamp's glow light, borrowed for the shot: it's always there, unlike the
@@ -2219,11 +2221,11 @@ export async function mount(tour: HTMLElement) {
       burn.position.set(CAMERA_AT[0], 0, CAMERA_AT[1]);
       scene.add(burn);
     }
-    // the desk clock (or the plaque, once it's unlocked) stands just behind the logo, facing the lens, its face drawn
+    // the desk clock (or the plaque, once it's unlocked) stands just behind the logo, facing the desk's front, its face drawn
     const standing = desk.plaque.visible ? desk.plaque : desk.deskClock;
     const standWas = { pos: standing.position.clone(), rot: standing.rotation.y };
     standing.position.set(PHOTO_SET.stand[0], 0, PHOTO_SET.stand[1]);
-    standing.rotation.y = Math.atan2(pcam.position.x - standing.position.x, pcam.position.z - standing.position.z);
+    standing.rotation.y = PHOTO_SET.standYaw;
     standing.updateMatrixWorld(true);
     const standFace = (desk.plaque.visible ? desk.plaqueFace : desk.clockFace) as THREE.Mesh;
     const standFaceMat = standFace.material;
