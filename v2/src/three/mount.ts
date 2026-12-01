@@ -471,10 +471,6 @@ export async function mount(tour: HTMLElement) {
     /** and a soft warm fill up at the back (the shelf's fairy light, borrowed for the shot), so the Proyash kitty and the
      *  name sign behind the laptop don't sit in the dark: where (world), how bright, how far it reaches */
     backFill: { at: [-0.27, 0.5, -0.38] as [number, number, number], intensity: 9, distance: 0.95 },
-    /** then the darks lifted in the photo itself (a gamma on the shadows, bright tones untouched): full strength at the
-     *  top, fading to `liftLow` at the bottom, so the back wall and shelf open up without washing out the desk */
-    lift: 0.65,
-    liftLow: 0.25,
     fitW: 0.26,
     /** the wall's name sign (its display copy, at this scale) on the wall behind the laptop, above the bubble */
     sign: [-0.2, 0.395, -0.55] as [number, number, number],
@@ -2215,20 +2211,7 @@ export async function mount(tour: HTMLElement) {
       const src = (PHOTO_H - 1 - y) * PHOTO_W * 4;
       img.data.set(pixels.subarray(src, src + PHOTO_W * 4), y * PHOTO_W * 4);
     }
-    {
-      const lut = new Float32Array(256);
-      for (let v = 0; v < 256; v++) lut[v] = 255 * (v / 255) ** PHOTO_SET.lift - v; // how much each level lifts
-      const d = img.data;
-      for (let y = 0; y < PHOTO_H; y++) {
-        const w = 1 - (1 - PHOTO_SET.liftLow) * (y / PHOTO_H);
-        for (let i = y * PHOTO_W * 4, e = i + PHOTO_W * 4; i < e; i += 4) {
-          d[i] += lut[d[i]] * w;
-          d[i + 1] += lut[d[i + 1]] * w;
-          d[i + 2] += lut[d[i + 2]] * w;
-          d[i + 3] = 255;
-        }
-      }
-    }
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
     rg.putImageData(img, 0, 0);
     // the saved photo is twice that (2160 × 3840): the painted scene scaled up smoothly (it's soft anyway), and the
     // tagline drawn at the full size, so its lettering comes out sharp
